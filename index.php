@@ -1,5 +1,18 @@
 <?php
-session_start();
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'domain' => '',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
 
 // 1) Affiliate tracking (?ref=CODE)
 if (!empty($_GET['ref'])) {
@@ -30,7 +43,7 @@ $rates = [
 ];
 
 // 3) Dynamic Canonical Base URL
-$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$scheme = $isHttps ? 'https' : 'http';
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $baseUrl = $scheme . '://' . $host;
 
@@ -339,6 +352,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['action'] ?? '') === 'post_a
 
     $supabaseSaved = false;
     if ($supabaseKey !== '' && $supabaseKey !== 'YOUR_SUPABASE_ANON_KEY') {
+        $bearer = !empty($_SESSION['user']['access_token']) ? $_SESSION['user']['access_token'] : $supabaseKey;
         $ch = curl_init($supabaseUrl . '/rest/v1/products');
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
@@ -347,7 +361,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['action'] ?? '') === 'post_a
             CURLOPT_POSTFIELDS => json_encode($listing),
             CURLOPT_HTTPHEADER => [
                 'apikey: ' . $supabaseKey,
-                'Authorization: Bearer ' . $supabaseKey,
+                'Authorization: Bearer ' . $bearer,
                 'Content-Type: application/json',
                 'Prefer: return=representation',
             ],
@@ -937,6 +951,7 @@ $tiles = [
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   const RATE = <?= json_encode($rates[$currency]['rate']) ?>;
   const SYMBOL = <?= json_encode($rates[$currency]['symbol']) ?>;
@@ -944,8 +959,21 @@ $tiles = [
   const CURRENCY = <?= json_encode($currency) ?>;
   const CURRENT_LANG = <?= json_encode($lang) ?>;
   const SUPABASE_URL = <?= json_encode($supabaseUrl) ?>;
+  const SUPABASE_ANON_KEY = <?= json_encode($supabaseKey) ?>;
   let CURRENT_USER = <?= json_encode($currentUser ? ['email' => $currentUser['email'], 'name' => $currentUser['name']] : null, JSON_UNESCAPED_UNICODE) ?>;
   let cart = JSON.parse(localStorage.getItem('ethio_market_cart') || '[]');
+  let syncingGoogle = false;
+
+  const supabaseClient = (SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY' && window.supabase)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          flowType: 'pkce',
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      })
+    : null;
 
   document.getElementById('langToggle').addEventListener('click', () => {
     const u = new URL(window.location.href);
@@ -959,34 +987,92 @@ $tiles = [
     window.location.href = u.toString();
   });
 
-  function loginWithGoogle() {
-    let base = (SUPABASE_URL || '').trim();
-    if (!base.startsWith('http')) {
-      base = base.includes('.') ? 'https://' + base : `https://${base}.supabase.co`;
+  async function syncTokenWithPhp(accessToken) {
+    if (!accessToken || syncingGoogle) return false;
+    syncingGoogle = true;
+    try {
+      const res = await fetch('index.php?action=google_session', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ access_token: accessToken })
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      CURRENT_USER = data.user || null;
+      return true;
+    } finally {
+      syncingGoogle = false;
     }
-    base = base.replace(/\/+$/, '');
-    const redirectTo = encodeURIComponent(window.location.origin + '/index.php');
-    window.location.href = `${base}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
   }
 
-  (async function syncGoogleSession() {
-    if (!window.location.hash.includes('access_token=')) return;
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    const accessToken = params.get('access_token');
-    if (!accessToken) return;
+  async function loginWithGoogle() {
+    if (supabaseClient) {
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + '/index.php'
+        }
+      });
+      if (error) {
+        const msg = document.getElementById('authMsg');
+        if (msg) {
+          msg.className = 'small mt-2 text-danger fw-semibold';
+          msg.textContent = error.message;
+        }
+      }
+      return;
+    }
+    const redirectTo = encodeURIComponent(window.location.origin + '/index.php');
+    window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+  }
 
-    const res = await fetch('index.php?action=google_session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ access_token: accessToken })
-    });
-    if (res.ok) {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-      window.location.reload();
+  (async function initAuthSession() {
+    // 1) Implicit hash fallback (#access_token=...)
+    if (window.location.hash.includes('access_token=')) {
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      const accessToken = params.get('access_token');
+      if (accessToken && await syncTokenWithPhp(accessToken)) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        window.location.reload();
+        return;
+      }
+    }
+
+    // 2) Supabase SDK session / PKCE ?code= exchange
+    if (supabaseClient) {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session?.access_token && !CURRENT_USER) {
+        if (await syncTokenWithPhp(session.access_token)) {
+          if (window.location.search.includes('code=')) {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('code');
+            history.replaceState(null, '', cleanUrl.toString());
+          }
+          window.location.reload();
+          return;
+        }
+      }
+
+      supabaseClient.auth.onAuthStateChange(async (event, authSession) => {
+        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && authSession?.access_token && !CURRENT_USER) {
+          if (await syncTokenWithPhp(authSession.access_token)) {
+            window.location.reload();
+          }
+        }
+      });
     }
   })();
 
-  function openPostAd() {
+  async function openPostAd() {
+    if (!CURRENT_USER && supabaseClient) {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session?.access_token && await syncTokenWithPhp(session.access_token)) {
+        window.location.reload();
+        return;
+      }
+    }
+
     if (!CURRENT_USER) {
       bootstrap.Modal.getOrCreateInstance(document.getElementById('authModal')).show();
       return;
@@ -1003,6 +1089,7 @@ $tiles = [
 
     const res = await fetch(`index.php?action=${action}`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         full_name: fd.get('full_name') || '',
@@ -1023,7 +1110,10 @@ $tiles = [
   }
 
   async function logoutUser() {
-    await fetch('index.php?action=logout', { method: 'POST' });
+    if (supabaseClient) {
+      await supabaseClient.auth.signOut();
+    }
+    await fetch('index.php?action=logout', { method: 'POST', credentials: 'same-origin' });
     window.location.reload();
   }
 
@@ -1078,6 +1168,7 @@ $tiles = [
     if (!cart.length) return;
     const res = await fetch('index.php?action=checkout', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ currency: CURRENCY, items: cart })
     });
@@ -1099,11 +1190,13 @@ $tiles = [
     };
     const res = await fetch('index.php?action=post_ad', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
     const data = await res.json();
     if (res.status === 401) {
+      CURRENT_USER = null;
       bootstrap.Modal.getInstance(document.getElementById('postAdModal'))?.hide();
       bootstrap.Modal.getOrCreateInstance(document.getElementById('authModal')).show();
       return;
