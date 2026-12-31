@@ -348,46 +348,53 @@ $tiles = [
       color: var(--jiji-text);
       padding-bottom: 76px;
     }
-    /* Glassmorphism applied ONLY to the header */
+    /* Frosted glass header with soft translucent tint & strong blur */
     .glass-header {
-      background: linear-gradient(135deg, rgba(0, 166, 81, 0.78), rgba(0, 122, 64, 0.72));
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 0 8px 26px rgba(0, 90, 45, 0.22);
-      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.36), rgba(5, 150, 105, 0.24));
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 28px rgba(15, 23, 42, 0.14);
+      color: #064e3b;
       padding: 10px 0 18px;
-      border-bottom-left-radius: 18px;
-      border-bottom-right-radius: 18px;
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
     }
     .brand-logo {
       font-weight: 900;
       font-size: 1.45rem;
       letter-spacing: -0.5px;
-      color: #fff;
+      color: #064e3b;
       text-decoration: none;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
     }
     .glass-pill {
-      background: rgba(255, 255, 255, 0.18);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.42);
-      color: #fff;
-      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.34);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.62);
+      color: #064e3b;
+      border-radius: 10px;
       padding: 4px 10px;
       font-weight: 700;
       font-size: .85rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
     .glass-pill option {
       color: #111827;
       background: #ffffff;
     }
     .search-box {
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(8px);
-      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      border-radius: 12px;
       overflow: hidden;
-      box-shadow: 0 4px 14px rgba(0,0,0,.14);
+      box-shadow: 0 6px 18px rgba(6, 78, 59, 0.12);
     }
     .search-box select, .search-box input {
       border: 0;
@@ -395,7 +402,7 @@ $tiles = [
       color: #111827;
       background: transparent;
     }
-    .search-box input::placeholder { color: #6b7280; }
+    .search-box input::placeholder { color: #4b5563; }
     .tile-card {
       background: var(--jiji-card);
       border-radius: 12px;
@@ -503,7 +510,7 @@ $tiles = [
       </div>
     </div>
 
-    <div class="text-center fw-semibold mb-2" style="font-size:.95rem;">
+    <div class="text-center fw-bold mb-2" style="font-size:.95rem;color:#064e3b;">
       <?= htmlspecialchars($i18n['hero_prompt']) ?>
     </div>
 
