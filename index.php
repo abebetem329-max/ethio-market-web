@@ -247,7 +247,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['action'] ?? '') === 'checko
 
 $i18n = [
     'en' => [
-        'brand' => 'NexusMarket',
+        'brand' => 'Ethio Market',
         'hero_prompt' => 'What are you looking for?',
         'search_ph' => 'I am looking for...',
         'all_regions' => 'All Ethiopia',
@@ -281,7 +281,7 @@ $i18n = [
         'submit_ad' => 'Publish Listing',
     ],
     'am' => [
-        'brand' => 'ኔክሰስ ማርኬት',
+        'brand' => 'ኢትዮ ማርኬት',
         'hero_prompt' => 'ምን እየፈለጉ ነው?',
         'search_ph' => 'ምርት ወይም SKU ፈልግ...',
         'all_regions' => 'መላ ኢትዮጵያ',
@@ -317,12 +317,12 @@ $i18n = [
 ][$lang];
 
 $tiles = [
-    ['key' => 'all',     'label' => $i18n['all'],     'bg' => '#e8f5e9', 'icon' => '🛍️', 'url' => '?cat=all'],
-    ['key' => 'trending','label' => $i18n['trending'],'bg' => '#fff3e0', 'icon' => '🔥', 'url' => '?cat=all'],
-    ['key' => 'tech',    'label' => $i18n['tech'],    'bg' => '#e3f2fd', 'icon' => '📱', 'url' => '?cat=tech'],
-    ['key' => 'kitchen', 'label' => $i18n['kitchen'], 'bg' => '#fce4ec', 'icon' => '☕', 'url' => '?cat=kitchen'],
-    ['key' => 'audio',   'label' => $i18n['audio'],   'bg' => '#ede7f6', 'icon' => '🎧', 'url' => '?cat=audio'],
-    ['key' => 'api',     'label' => 'JSON Feed',      'bg' => '#e0f2f1', 'icon' => '⚡', 'url' => '?format=json', 'external' => true],
+    ['key' => 'all',     'label' => $i18n['all'],     'bg' => '#eef2ff', 'icon' => '🛍️', 'url' => '?cat=all'],
+    ['key' => 'trending','label' => $i18n['trending'],'bg' => '#fdf2f8', 'icon' => '🔥', 'url' => '?cat=all'],
+    ['key' => 'tech',    'label' => $i18n['tech'],    'bg' => '#e0e7ff', 'icon' => '📱', 'url' => '?cat=tech'],
+    ['key' => 'kitchen', 'label' => $i18n['kitchen'], 'bg' => '#fae8ff', 'icon' => '☕', 'url' => '?cat=kitchen'],
+    ['key' => 'audio',   'label' => $i18n['audio'],   'bg' => '#f3e8ff', 'icon' => '🎧', 'url' => '?cat=audio'],
+    ['key' => 'api',     'label' => 'JSON Feed',      'bg' => '#e0f2fe', 'icon' => '⚡', 'url' => '?format=json', 'external' => true],
 ];
 ?>
 <!doctype html>
@@ -331,70 +331,76 @@ $tiles = [
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= htmlspecialchars($i18n['brand']) ?> — Marketplace</title>
-  <meta name="description" content="Marketplace storefront with multi-currency support, affiliate tracking, and live JSON catalog.">
+  <meta name="description" content="Ethio Market storefront with multi-currency support, affiliate tracking, and live JSON catalog.">
   <link rel="canonical" href="<?= htmlspecialchars($baseUrl . '/') ?>">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
     :root {
-      --jiji-green: #00a651;
-      --jiji-green-dark: #008c44;
-      --jiji-bg: #eef2f5;
-      --jiji-card: #ffffff;
-      --jiji-text: #1f2937;
-      --jiji-muted: #6b7280;
+      --em-indigo: #4F46E5;
+      --em-purple: #9333EA;
+      --em-pink: #EC4899;
+      --em-bg: #eef2f5;
+      --em-card: #ffffff;
+      --em-text: #1f2937;
+      --em-muted: #6b7280;
     }
     body {
-      background: var(--jiji-bg);
-      color: var(--jiji-text);
+      background: var(--em-bg);
+      color: var(--em-text);
       padding-bottom: 76px;
     }
-    /* Frosted glass header with soft translucent tint & strong blur */
+    /* Header uses the #4F46E5 -> #9333EA -> #EC4899 palette behind a Light Glass overlay */
     .glass-header {
       position: sticky;
       top: 0;
       z-index: 1020;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.36), rgba(5, 150, 105, 0.24));
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.45);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 28px rgba(15, 23, 42, 0.14);
-      color: #064e3b;
-      padding: 10px 0 18px;
-      border-bottom-left-radius: 20px;
-      border-bottom-right-radius: 20px;
+      background: linear-gradient(135deg, var(--em-indigo) 0%, var(--em-purple) 52%, var(--em-pink) 100%);
+      padding: 12px 0 18px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      box-shadow: 0 10px 28px rgba(79, 70, 229, 0.25);
+    }
+    .light-glass-panel {
+      background: rgba(255, 255, 255, 0.20);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      color: #ffffff;
     }
     .brand-logo {
       font-weight: 900;
-      font-size: 1.45rem;
-      letter-spacing: -0.5px;
-      color: #064e3b;
+      font-size: 1.4rem;
+      letter-spacing: -0.4px;
+      color: #ffffff;
       text-decoration: none;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
     }
     .glass-pill {
-      background: rgba(255, 255, 255, 0.34);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.62);
-      color: #064e3b;
+      background: rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      color: #ffffff;
       border-radius: 10px;
       padding: 4px 10px;
       font-weight: 700;
-      font-size: .85rem;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      font-size: .84rem;
     }
     .glass-pill option {
       color: #111827;
       background: #ffffff;
     }
     .search-box {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
       border-radius: 12px;
       overflow: hidden;
-      box-shadow: 0 6px 18px rgba(6, 78, 59, 0.12);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
     }
     .search-box select, .search-box input {
       border: 0;
@@ -402,14 +408,14 @@ $tiles = [
       color: #111827;
       background: transparent;
     }
-    .search-box input::placeholder { color: #4b5563; }
+    .search-box input::placeholder { color: #6b7280; }
     .tile-card {
-      background: var(--jiji-card);
+      background: var(--em-card);
       border-radius: 12px;
       padding: 12px 8px;
       text-align: center;
       text-decoration: none;
-      color: var(--jiji-text);
+      color: var(--em-text);
       box-shadow: 0 1px 3px rgba(0,0,0,.06);
       display: flex;
       flex-direction: column;
@@ -439,7 +445,7 @@ $tiles = [
       font-size: .85rem;
     }
     .ad-card {
-      background: var(--jiji-card);
+      background: var(--em-card);
       border-radius: 10px;
       overflow: hidden;
       box-shadow: 0 1px 4px rgba(0,0,0,.08);
@@ -458,13 +464,22 @@ $tiles = [
       object-fit: cover;
     }
     .ad-price {
-      color: var(--jiji-green-dark);
+      color: var(--em-indigo);
       font-weight: 800;
       font-size: 1rem;
     }
     .ad-meta {
       font-size: .74rem;
-      color: var(--jiji-muted);
+      color: var(--em-muted);
+    }
+    .btn-em-primary {
+      background: linear-gradient(135deg, var(--em-indigo), var(--em-purple));
+      color: #fff;
+      border: 0;
+    }
+    .btn-em-primary:hover {
+      background: linear-gradient(135deg, #4338ca, #7e22ce);
+      color: #fff;
     }
     .bottom-nav {
       position: fixed;
@@ -486,52 +501,54 @@ $tiles = [
       align-items: center;
       gap: 2px;
     }
-    .bottom-nav .active-tab { color: var(--jiji-green-dark); }
+    .bottom-nav .active-tab { color: var(--em-indigo); }
   </style>
 </head>
 <body>
 
 <header class="glass-header">
   <div class="container" style="max-width:960px;">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <a class="brand-logo" href="index.php"><?= htmlspecialchars($i18n['brand']) ?></a>
-      <div class="d-flex align-items-center gap-2">
-        <?php if ($affiliateCode !== ''): ?>
-          <span class="badge bg-warning text-dark">REF: <?= htmlspecialchars($affiliateCode) ?></span>
-        <?php endif; ?>
-        <select id="currencySelect" class="glass-pill" aria-label="Currency">
-          <?php foreach (array_keys($rates) as $cur): ?>
-            <option value="<?= $cur ?>" <?= $currency === $cur ? 'selected' : '' ?>><?= $cur ?></option>
-          <?php endforeach; ?>
-        </select>
-        <button id="langToggle" class="glass-pill" type="button">
-          <?= $lang === 'en' ? '🇪🇹 AM' : '🌐 EN' ?>
-        </button>
+    <div class="light-glass-panel">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <a class="brand-logo" href="index.php"><?= htmlspecialchars($i18n['brand']) ?></a>
+        <div class="d-flex align-items-center gap-2">
+          <?php if ($affiliateCode !== ''): ?>
+            <span class="badge bg-warning text-dark">REF: <?= htmlspecialchars($affiliateCode) ?></span>
+          <?php endif; ?>
+          <select id="currencySelect" class="glass-pill" aria-label="Currency">
+            <?php foreach (array_keys($rates) as $cur): ?>
+              <option value="<?= $cur ?>" <?= $currency === $cur ? 'selected' : '' ?>><?= $cur ?></option>
+            <?php endforeach; ?>
+          </select>
+          <button id="langToggle" class="glass-pill" type="button">
+            <?= $lang === 'en' ? '🇪🇹 AM' : '🌐 EN' ?>
+          </button>
+        </div>
       </div>
-    </div>
 
-    <div class="text-center fw-bold mb-2" style="font-size:.95rem;color:#064e3b;">
-      <?= htmlspecialchars($i18n['hero_prompt']) ?>
-    </div>
+      <div class="text-center fw-semibold mb-2 text-white" style="font-size:.95rem;">
+        <?= htmlspecialchars($i18n['hero_prompt']) ?>
+      </div>
 
-    <form class="search-box row g-0 align-items-center" method="get" action="index.php">
-      <input type="hidden" name="lang" value="<?= htmlspecialchars($lang) ?>">
-      <input type="hidden" name="currency" value="<?= htmlspecialchars($currency) ?>">
-      <div class="col-5 border-end">
-        <select name="region" class="form-select form-select-sm py-2" onchange="this.form.submit()">
-          <option value="all" <?= $region === 'all' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['all_regions']) ?></option>
-          <option value="addis" <?= $region === 'addis' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['addis']) ?></option>
-          <option value="bole" <?= $region === 'bole' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['bole']) ?></option>
-          <option value="kera" <?= $region === 'kera' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['kera']) ?></option>
-          <option value="global" <?= $region === 'global' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['global']) ?></option>
-        </select>
-      </div>
-      <div class="col-7 d-flex align-items-center">
-        <input type="search" name="q" class="form-control form-control-sm py-2"
-               placeholder="<?= htmlspecialchars($i18n['search_ph']) ?>" value="<?= htmlspecialchars($search) ?>">
-        <button class="btn btn-link text-success fw-bold px-3 text-decoration-none" type="submit">🔍</button>
-      </div>
-    </form>
+      <form class="search-box row g-0 align-items-center" method="get" action="index.php">
+        <input type="hidden" name="lang" value="<?= htmlspecialchars($lang) ?>">
+        <input type="hidden" name="currency" value="<?= htmlspecialchars($currency) ?>">
+        <div class="col-5 border-end">
+          <select name="region" class="form-select form-select-sm py-2" onchange="this.form.submit()">
+            <option value="all" <?= $region === 'all' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['all_regions']) ?></option>
+            <option value="addis" <?= $region === 'addis' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['addis']) ?></option>
+            <option value="bole" <?= $region === 'bole' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['bole']) ?></option>
+            <option value="kera" <?= $region === 'kera' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['kera']) ?></option>
+            <option value="global" <?= $region === 'global' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['global']) ?></option>
+          </select>
+        </div>
+        <div class="col-7 d-flex align-items-center">
+          <input type="search" name="q" class="form-control form-control-sm py-2"
+                 placeholder="<?= htmlspecialchars($i18n['search_ph']) ?>" value="<?= htmlspecialchars($search) ?>">
+          <button class="btn btn-link fw-bold px-3 text-decoration-none" style="color:var(--em-purple);" type="submit">🔍</button>
+        </div>
+      </form>
+    </div>
   </div>
 </header>
 
@@ -560,7 +577,7 @@ $tiles = [
       <button class="btn btn-sm btn-warning fw-bold text-dark" data-bs-toggle="modal" data-bs-target="#postAdModal">
         + <?= htmlspecialchars($i18n['post_ad']) ?>
       </button>
-      <button class="btn btn-sm btn-success fw-bold" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer">
+      <button class="btn btn-sm btn-em-primary fw-bold" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer">
         <?= htmlspecialchars($i18n['cart']) ?> (<span id="cartCount">0</span>)
       </button>
     </div>
@@ -595,7 +612,7 @@ $tiles = [
               <div class="ad-price"><?= $rates[$currency]['symbol'] . number_format($converted, $rates[$currency]['decimals']) ?></div>
               <div class="fw-semibold text-dark small text-truncate" title="<?= htmlspecialchars($title) ?>"><?= htmlspecialchars($title) ?></div>
               <div class="ad-meta mt-auto pt-1">📍 <?= htmlspecialchars($loc) ?> · <?= htmlspecialchars($cond) ?></div>
-              <button class="btn btn-outline-success btn-sm fw-bold mt-2 w-100" <?= $inStock ? '' : 'disabled' ?>
+              <button class="btn btn-sm btn-em-primary fw-bold mt-2 w-100" <?= $inStock ? '' : 'disabled' ?>
                       onclick='addToCart(<?= json_encode([
                         "sku" => $p["sku"] ?? (string)($p["id"] ?? ""),
                         "name" => $title,
@@ -674,7 +691,7 @@ $tiles = [
         <pre id="postAdResult" class="bg-dark text-success p-2 rounded small mb-0" style="display:none;"></pre>
       </div>
       <div class="modal-footer">
-        <button type="submit" class="btn btn-success w-100 fw-bold"><?= htmlspecialchars($i18n['submit_ad']) ?></button>
+        <button type="submit" class="btn btn-em-primary w-100 fw-bold"><?= htmlspecialchars($i18n['submit_ad']) ?></button>
       </div>
     </form>
   </div>
@@ -690,10 +707,10 @@ $tiles = [
     <div id="cartItems" class="vstack gap-2 flex-grow-1"></div>
     <div class="d-flex justify-content-between fw-bold border-top pt-2 mt-2">
       <span>Total</span>
-      <span id="cartTotal" class="text-success">0</span>
+      <span id="cartTotal" style="color:var(--em-indigo);">0</span>
     </div>
-    <pre id="checkoutJson" class="bg-dark text-success p-2 rounded small mt-2" style="max-height:140px;overflow:auto;">{}</pre>
-    <button class="btn btn-success w-100 fw-bold mt-2" onclick="submitCheckout()">
+    <pre id="checkoutJson" class="bg-dark text-info p-2 rounded small mt-2" style="max-height:140px;overflow:auto;">{}</pre>
+    <button class="btn btn-em-primary w-100 fw-bold mt-2" onclick="submitCheckout()">
       <?= htmlspecialchars($i18n['checkout']) ?>
     </button>
   </div>
@@ -701,7 +718,7 @@ $tiles = [
 
 <!-- Toast -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3 mb-5">
-  <div id="cartToast" class="toast text-bg-success border-0" role="alert">
+  <div id="cartToast" class="toast text-white border-0" style="background:linear-gradient(135deg,#4F46E5,#9333EA);" role="alert">
     <div class="d-flex">
       <div class="toast-body fw-semibold"><?= htmlspecialchars($i18n['toast_added']) ?></div>
       <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
@@ -716,7 +733,7 @@ $tiles = [
   const DEC = <?= json_encode($rates[$currency]['decimals']) ?>;
   const CURRENCY = <?= json_encode($currency) ?>;
   const CURRENT_LANG = <?= json_encode($lang) ?>;
-  let cart = JSON.parse(localStorage.getItem('nexus_cart') || '[]');
+  let cart = JSON.parse(localStorage.getItem('ethio_market_cart') || '[]');
 
   document.getElementById('langToggle').addEventListener('click', () => {
     const u = new URL(window.location.href);
@@ -753,7 +770,7 @@ $tiles = [
         <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded border">
           <div>
             <div class="fw-semibold small">${i.name}</div>
-            <div class="text-success small">${fmt(i.price_etb)} × ${i.qty}</div>
+            <div class="small" style="color:#4F46E5;">${fmt(i.price_etb)} × ${i.qty}</div>
           </div>
           <button class="btn btn-sm btn-outline-danger" onclick="removeItem(${idx})">×</button>
         </div>
@@ -766,14 +783,14 @@ $tiles = [
     const found = cart.find(i => i.sku === item.sku);
     if (found) found.qty += 1;
     else cart.push({ ...item, qty: 1 });
-    localStorage.setItem('nexus_cart', JSON.stringify(cart));
+    localStorage.setItem('ethio_market_cart', JSON.stringify(cart));
     renderCart();
     bootstrap.Toast.getOrCreateInstance(document.getElementById('cartToast'), { delay: 1400 }).show();
   }
 
   function removeItem(idx) {
     cart.splice(idx, 1);
-    localStorage.setItem('nexus_cart', JSON.stringify(cart));
+    localStorage.setItem('ethio_market_cart', JSON.stringify(cart));
     renderCart();
   }
 
