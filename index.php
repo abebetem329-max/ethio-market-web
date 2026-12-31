@@ -7,7 +7,7 @@ if (!empty($_GET['ref'])) {
 }
 $affiliateCode = $_SESSION['affiliate_code'] ?? '';
 
-// 2) Language & Currency
+// 2) Language, Currency & Region
 $lang = in_array($_GET['lang'] ?? '', ['en', 'am'], true) ? $_GET['lang'] : ($_SESSION['lang'] ?? 'en');
 $_SESSION['lang'] = $lang;
 
@@ -16,6 +16,12 @@ $currency = in_array($_GET['currency'] ?? '', ['ETB', 'USD', 'EUR', 'GBP'], true
     : ($_SESSION['currency'] ?? 'ETB');
 $_SESSION['currency'] = $currency;
 
+$region = trim($_GET['region'] ?? ($_SESSION['region'] ?? 'all'));
+if (!in_array($region, ['all', 'addis', 'bole', 'kera', 'global'], true)) {
+    $region = 'all';
+}
+$_SESSION['region'] = $region;
+
 $rates = [
     'ETB' => ['symbol' => 'ETB ', 'rate' => 1.0,    'decimals' => 0],
     'USD' => ['symbol' => '$',     'rate' => 0.0082, 'decimals' => 2],
@@ -23,7 +29,7 @@ $rates = [
     'GBP' => ['symbol' => '£',     'rate' => 0.0064, 'decimals' => 2],
 ];
 
-// 3) Dynamic Canonical Base URL (auto-detects Render/domain)
+// 3) Dynamic Canonical Base URL
 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $baseUrl = $scheme . '://' . $host;
@@ -71,6 +77,11 @@ if (empty($products)) {
             'id' => 1,
             'sku' => 'GLB-101',
             'category' => 'kitchen',
+            'region' => 'addis',
+            'location_en' => 'Addis Ababa, Bole',
+            'location_am' => 'አዲስ አበባ፣ ቦሌ',
+            'condition_en' => 'Brand New',
+            'condition_am' => 'አዲስ',
             'name' => 'Barista Burr Grinder Pro',
             'name_am' => 'የቡና መፍጫ ማሽን ፕሮ',
             'description' => 'Precision steel burrs, low-retention hopper, global voltage ready.',
@@ -85,6 +96,11 @@ if (empty($products)) {
             'id' => 2,
             'sku' => 'GLB-204',
             'category' => 'tech',
+            'region' => 'kera',
+            'location_en' => 'Addis Ababa, Kera',
+            'location_am' => 'አዲስ አበባ፣ ቄራ',
+            'condition_en' => 'Brand New',
+            'condition_am' => 'አዲስ',
             'name' => 'AeroPulse Smart Watch',
             'name_am' => 'ስማርት ሰዓት (AeroPulse)',
             'description' => 'AMOLED display, GPS tracking, 14-day battery, water resistant.',
@@ -99,6 +115,11 @@ if (empty($products)) {
             'id' => 3,
             'sku' => 'GLB-309',
             'category' => 'tech',
+            'region' => 'bole',
+            'location_en' => 'Addis Ababa, Bole',
+            'location_am' => 'አዲስ አበባ፣ ቦሌ',
+            'condition_en' => 'New',
+            'condition_am' => 'አዲስ',
             'name' => 'VoltCharge 20K GaN Bank',
             'name_am' => 'ፓወር ባንክ 20,000mAh',
             'description' => '65W PD fast charge for laptops & phones with digital telemetry.',
@@ -113,6 +134,11 @@ if (empty($products)) {
             'id' => 4,
             'sku' => 'GLB-412',
             'category' => 'audio',
+            'region' => 'global',
+            'location_en' => 'Global Express',
+            'location_am' => 'ዓለም አቀፍ መላኪያ',
+            'condition_en' => 'Brand New',
+            'condition_am' => 'አዲስ',
             'name' => 'Studio ANC Headphones',
             'name_am' => 'ድምፅ የሚቀንስ ሄድፎን',
             'description' => 'Active noise cancellation, Bluetooth 5.3, 40-hour playback.',
@@ -135,6 +161,11 @@ if (empty($products)) {
             return ($p['category'] ?? 'all') === $category;
         }));
     }
+    if ($region !== 'all') {
+        $products = array_values(array_filter($products, function ($p) use ($region) {
+            return ($p['region'] ?? 'all') === $region;
+        }));
+    }
 }
 
 // 5) JSON API Feed (?format=json)
@@ -143,6 +174,7 @@ if (($_GET['format'] ?? '') === 'json') {
     echo json_encode([
         'source' => $source,
         'currency' => $currency,
+        'region' => $region,
         'rates' => $rates,
         'affiliate_code' => $affiliateCode ?: null,
         'products' => $products,
@@ -166,326 +198,360 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['action'] ?? '') === 'checko
 
 $i18n = [
     'en' => [
-        'brand' => 'NexusGlobal',
-        'hero_badge' => 'GLOBAL SHIPPING · MULTI-CURRENCY',
-        'hero_title' => 'Global Commerce. Built for Every Screen.',
-        'hero_sub' => 'Fast, mobile-first marketplace powered by Supabase REST API with live affiliate tracking.',
-        'search_ph' => 'Search products, SKUs...',
-        'search_btn' => 'Search',
+        'brand' => 'NexusMarket',
+        'hero_prompt' => 'What are you looking for?',
+        'search_ph' => 'I am looking for...',
+        'all_regions' => 'All Ethiopia',
+        'addis' => 'Addis Ababa',
+        'bole' => 'Bole',
+        'kera' => 'Kera',
+        'global' => 'Global',
+        'post_ad' => 'Post ad',
+        'trending' => 'Trending ads',
+        'all' => 'All',
+        'tech' => 'Tech',
+        'kitchen' => 'Kitchen',
+        'audio' => 'Audio',
         'add_cart' => 'Add to Cart',
         'out_stock' => 'Sold Out',
         'cart' => 'Cart',
         'checkout' => 'Checkout (JSON)',
         'commission' => 'Affiliate',
-        'all' => 'All',
-        'tech' => 'Tech',
-        'kitchen' => 'Kitchen',
-        'audio' => 'Audio',
         'empty' => 'No products found.',
         'toast_added' => 'Added to cart',
-        'footer' => 'Powered by PHP + Docker + Supabase REST API',
+        'nav_home' => 'Home',
+        'nav_saved' => 'Saved',
+        'nav_sell' => 'Sell',
+        'nav_api' => 'API',
+        'nav_profile' => 'Profile',
     ],
     'am' => [
-        'brand' => 'ኔክሰስ ግሎባል',
-        'hero_badge' => 'ዓለም አቀፍ መደብር · ባለብዙ ገንዘብ',
-        'hero_title' => 'ዓለም አቀፍ ግብይት። ለሁሉም ስክሪን የተዘጋጀ።',
-        'hero_sub' => 'ፈጣንና ለሞባይል ምቹ የሆነ መደብር ከSupabase API እና የአፊሊየት ክትትል ጋር።',
+        'brand' => 'ኔክሰስ ማርኬት',
+        'hero_prompt' => 'ምን እየፈለጉ ነው?',
         'search_ph' => 'ምርት ወይም SKU ፈልግ...',
-        'search_btn' => 'ፈልግ',
-        'add_cart' => 'ወደ ጋሪ ጨምር',
-        'out_stock' => 'አልቋል',
-        'cart' => 'ጋሪ',
-        'checkout' => 'ትዕዛዝ ላክ (JSON)',
-        'commission' => 'ኮሚሽን',
+        'all_regions' => 'መላ ኢትዮጵያ',
+        'addis' => 'አዲስ አበባ',
+        'bole' => 'ቦሌ',
+        'kera' => 'ቄራ',
+        'global' => 'ዓለም አቀፍ',
+        'post_ad' => 'ማስታወቂያ ለጥፍ',
+        'trending' => 'ተወዳጅ ምርቶች',
         'all' => 'ሁሉም',
         'tech' => 'ቴክኖሎጂ',
         'kitchen' => 'ኩሽና',
         'audio' => 'ድምፅ',
+        'add_cart' => 'ወደ ጋሪ',
+        'out_stock' => 'አልቋል',
+        'cart' => 'ጋሪ',
+        'checkout' => 'ትዕዛዝ ላክ (JSON)',
+        'commission' => 'ኮሚሽን',
         'empty' => 'ምንም ምርት አልተገኘም።',
         'toast_added' => 'ወደ ጋሪ ተጨምሯል',
-        'footer' => 'በ PHP + Docker + Supabase የተገነባ',
+        'nav_home' => 'መነሻ',
+        'nav_saved' => 'የተቀመጡ',
+        'nav_sell' => 'ሽጥ',
+        'nav_api' => 'JSON API',
+        'nav_profile' => 'መገለጫ',
     ],
 ][$lang];
+
+$tiles = [
+    ['key' => 'all',     'label' => $i18n['all'],     'bg' => '#e8f5e9', 'icon' => '🛍️', 'url' => '?cat=all'],
+    ['key' => 'trending','label' => $i18n['trending'],'bg' => '#fff3e0', 'icon' => '🔥', 'url' => '?cat=all'],
+    ['key' => 'tech',    'label' => $i18n['tech'],    'bg' => '#e3f2fd', 'icon' => '📱', 'url' => '?cat=tech'],
+    ['key' => 'kitchen', 'label' => $i18n['kitchen'], 'bg' => '#fce4ec', 'icon' => '☕', 'url' => '?cat=kitchen'],
+    ['key' => 'audio',   'label' => $i18n['audio'],   'bg' => '#ede7f6', 'icon' => '🎧', 'url' => '?cat=audio'],
+    ['key' => 'api',     'label' => 'JSON Feed',      'bg' => '#e0f2f1', 'icon' => '⚡', 'url' => '?format=json', 'external' => true],
+];
 ?>
 <!doctype html>
 <html lang="<?= htmlspecialchars($lang) ?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= htmlspecialchars($i18n['brand']) ?> — Global Store</title>
-  <meta name="description" content="Global multi-currency e-commerce storefront with affiliate tracking and live JSON catalog.">
+  <title><?= htmlspecialchars($i18n['brand']) ?> — Marketplace</title>
+  <meta name="description" content="Marketplace storefront with multi-currency support, affiliate tracking, and live JSON catalog.">
   <link rel="canonical" href="<?= htmlspecialchars($baseUrl . '/') ?>">
-  <meta property="og:title" content="<?= htmlspecialchars($i18n['brand']) ?>">
-  <meta property="og:description" content="Global multi-currency e-commerce storefront powered by Supabase.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="<?= htmlspecialchars($baseUrl . '/') ?>">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Store",
-    "name": <?= json_encode($i18n['brand']) ?>,
-    "url": <?= json_encode($baseUrl . '/') ?>
-  }
-  </script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
     :root {
-      --bg: #070b14;
-      --surface: #111827;
-      --border: rgba(255,255,255,.09);
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
+      --jiji-green: #00a651;
+      --jiji-green-dark: #008c44;
+      --jiji-bg: #eef2f5;
+      --jiji-card: #ffffff;
+      --jiji-text: #1f2937;
+      --jiji-muted: #6b7280;
     }
     body {
-      background:
-        radial-gradient(900px circle at 85% -10%, rgba(56,189,248,.22), transparent 60%),
-        radial-gradient(700px circle at 10% 15%, rgba(34,197,94,.12), transparent 55%),
-        var(--bg);
-      color: #f1f5f9;
-      min-height: 100vh;
+      background: var(--jiji-bg);
+      color: var(--jiji-text);
+      padding-bottom: 76px;
+    }
+    .jiji-header {
+      background: var(--jiji-green);
+      color: #fff;
+      padding: 10px 0 18px;
+      border-bottom-left-radius: 14px;
+      border-bottom-right-radius: 14px;
+    }
+    .brand-logo {
+      font-weight: 900;
+      font-size: 1.45rem;
+      letter-spacing: -0.5px;
+      color: #fff;
+      text-decoration: none;
+    }
+    .lang-pill {
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.45);
+      color: #fff;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-weight: 700;
+      font-size: .85rem;
+    }
+    .search-box {
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0,0,0,.12);
+    }
+    .search-box select, .search-box input {
+      border: 0;
+      box-shadow: none !important;
+      color: #111827;
+    }
+    .search-box input::placeholder { color: #6b7280; }
+    .tile-card {
+      background: var(--jiji-card);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+      text-decoration: none;
+      color: var(--jiji-text);
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+    }
+    .tile-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+    }
+    .tile-label {
+      font-size: .78rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .post-banner {
+      background: #fff9db;
+      border: 1px solid #f59f00;
+      color: #7c5800;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: .85rem;
+    }
+    .ad-card {
+      background: var(--jiji-card);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      height: 100%;
       display: flex;
       flex-direction: column;
     }
-    .glass-nav {
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: rgba(7, 11, 20, 0.82);
-      border-bottom: 1px solid var(--border);
-    }
-    .hero {
-      background: linear-gradient(135deg, rgba(17,24,39,.92), rgba(15,23,42,.8));
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      animation: fadeUp .5s ease both;
-    }
-    .search-input::placeholder {
-      color: #94a3b8;
-      opacity: 1;
-    }
-    .cat-pill {
-      border: 1px solid var(--border);
-      color: #cbd5e1;
-      background: rgba(255,255,255,.03);
-      transition: all .2s ease;
-    }
-    .cat-pill:hover, .cat-pill.active {
-      background: var(--accent);
-      color: #070b14;
-      border-color: var(--accent);
-      font-weight: 600;
-    }
-    .product-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      overflow: hidden;
-      opacity: 1;
-      transform: translateY(0);
-      transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
-    }
-    .product-card:hover {
-      transform: translateY(-6px);
-      border-color: rgba(56,189,248,.45);
-      box-shadow: 0 20px 40px rgba(0,0,0,.45);
-    }
-    .product-img-wrap {
-      overflow: hidden;
+    .ad-img-wrap {
       position: relative;
-      height: 210px;
-      background: #0f172a;
+      height: 165px;
+      background: #f3f4f6;
     }
-    .product-img {
+    .ad-img-wrap img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform .45s ease;
     }
-    .product-card:hover .product-img {
-      transform: scale(1.06);
-    }
-    .price-text {
-      color: var(--accent-2);
+    .ad-price {
+      color: var(--jiji-green-dark);
       font-weight: 800;
-      font-size: 1.15rem;
+      font-size: 1rem;
     }
-    .trust-strip {
-      background: rgba(255,255,255,.03);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+    .ad-meta {
+      font-size: .74rem;
+      color: var(--jiji-muted);
     }
-    footer {
-      margin-top: auto;
-      border-top: 1px solid var(--border);
-      background: rgba(7,11,20,.7);
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid #e5e7eb;
+      z-index: 1030;
+      padding: 6px 0;
     }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
+    .bottom-nav a, .bottom-nav button {
+      color: #4b5563;
+      text-decoration: none;
+      font-size: .72rem;
+      font-weight: 600;
+      background: none;
+      border: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
     }
+    .bottom-nav .active-tab { color: var(--jiji-green-dark); }
   </style>
 </head>
 <body>
 
-<nav class="navbar navbar-expand-md navbar-dark glass-nav sticky-top">
-  <div class="container">
-    <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.php">
-      <span class="badge text-bg-info">GLOBAL</span>
-      <span><?= htmlspecialchars($i18n['brand']) ?></span>
-    </a>
-
-    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navControls">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <div class="collapse navbar-collapse justify-content-end mt-2 mt-md-0" id="navControls">
-      <div class="d-flex flex-wrap align-items-center gap-2">
+<header class="jiji-header">
+  <div class="container" style="max-width:960px;">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <a class="brand-logo" href="index.php"><?= htmlspecialchars($i18n['brand']) ?></a>
+      <div class="d-flex align-items-center gap-2">
         <?php if ($affiliateCode !== ''): ?>
-          <span class="badge text-bg-success">REF: <?= htmlspecialchars($affiliateCode) ?></span>
+          <span class="badge bg-warning text-dark">REF: <?= htmlspecialchars($affiliateCode) ?></span>
         <?php endif; ?>
-
-        <select id="langSelect" class="form-select form-select-sm bg-dark text-light border-secondary w-auto" aria-label="Language">
-          <option value="en" <?= $lang === 'en' ? 'selected' : '' ?>>EN</option>
-          <option value="am" <?= $lang === 'am' ? 'selected' : '' ?>>AM</option>
-        </select>
-
-        <select id="currencySelect" class="form-select form-select-sm bg-dark text-light border-secondary w-auto" aria-label="Currency">
+        <select id="currencySelect" class="lang-pill" aria-label="Currency">
           <?php foreach (array_keys($rates) as $cur): ?>
-            <option value="<?= $cur ?>" <?= $currency === $cur ? 'selected' : '' ?>><?= $cur ?></option>
+            <option value="<?= $cur ?>" class="text-dark" <?= $currency === $cur ? 'selected' : '' ?>><?= $cur ?></option>
           <?php endforeach; ?>
         </select>
-
-        <button class="btn btn-info btn-sm fw-semibold" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer">
-          <?= htmlspecialchars($i18n['cart']) ?>
-          <span id="cartCount" class="badge rounded-pill text-bg-dark ms-1">0</span>
+        <button id="langToggle" class="lang-pill" type="button">
+          <?= $lang === 'en' ? '🇪🇹 AM' : '🌐 EN' ?>
         </button>
       </div>
     </div>
-  </div>
-</nav>
 
-<main class="container py-4">
-  <section class="hero p-4 p-md-5 mb-4">
-    <div class="row align-items-center g-4">
-      <div class="col-lg-8">
-        <span class="badge rounded-pill text-bg-dark border border-info text-info mb-3">
-          <?= htmlspecialchars($i18n['hero_badge']) ?>
-        </span>
-        <h1 class="display-6 fw-bold mb-2"><?= htmlspecialchars($i18n['hero_title']) ?></h1>
-        <p class="text-secondary mb-4"><?= htmlspecialchars($i18n['hero_sub']) ?></p>
-
-        <form class="row g-2" method="get" action="index.php">
-          <input type="hidden" name="lang" value="<?= htmlspecialchars($lang) ?>">
-          <input type="hidden" name="currency" value="<?= htmlspecialchars($currency) ?>">
-          <div class="col-8 col-sm-9">
-            <input type="search" name="q" class="form-control form-control-lg bg-dark text-light border-secondary search-input"
-                   placeholder="<?= htmlspecialchars($i18n['search_ph']) ?>" value="<?= htmlspecialchars($search) ?>">
-          </div>
-          <div class="col-4 col-sm-3 d-grid">
-            <button class="btn btn-info btn-lg fw-semibold" type="submit"><?= htmlspecialchars($i18n['search_btn']) ?></button>
-          </div>
-        </form>
-      </div>
-      <div class="col-lg-4 text-lg-end">
-        <div class="d-inline-flex flex-column align-items-lg-end gap-2">
-          <a href="?format=json&currency=<?= urlencode($currency) ?>" target="_blank" class="btn btn-outline-info btn-sm">
-            JSON Catalog API
-          </a>
-          <div class="small text-secondary">Data source: <code class="text-info"><?= htmlspecialchars($source) ?></code></div>
-        </div>
-      </div>
+    <div class="text-center fw-semibold mb-2" style="font-size:.95rem;">
+      <?= htmlspecialchars($i18n['hero_prompt']) ?>
     </div>
+
+    <form class="search-box row g-0 align-items-center" method="get" action="index.php">
+      <input type="hidden" name="lang" value="<?= htmlspecialchars($lang) ?>">
+      <input type="hidden" name="currency" value="<?= htmlspecialchars($currency) ?>">
+      <div class="col-5 border-end">
+        <select name="region" class="form-select form-select-sm py-2" onchange="this.form.submit()">
+          <option value="all" <?= $region === 'all' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['all_regions']) ?></option>
+          <option value="addis" <?= $region === 'addis' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['addis']) ?></option>
+          <option value="bole" <?= $region === 'bole' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['bole']) ?></option>
+          <option value="kera" <?= $region === 'kera' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['kera']) ?></option>
+          <option value="global" <?= $region === 'global' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['global']) ?></option>
+        </select>
+      </div>
+      <div class="col-7 d-flex align-items-center">
+        <input type="search" name="q" class="form-control form-control-sm py-2"
+               placeholder="<?= htmlspecialchars($i18n['search_ph']) ?>" value="<?= htmlspecialchars($search) ?>">
+        <button class="btn btn-link text-success fw-bold px-3 text-decoration-none" type="submit">🔍</button>
+      </div>
+    </form>
+  </div>
+</header>
+
+<main class="container py-3" style="max-width:960px;">
+  <!-- Quick Tiles (Jiji style) -->
+  <section class="row row-cols-3 row-cols-sm-6 g-2 mb-3">
+    <?php foreach ($tiles as $t): ?>
+      <?php
+        $href = $t['url'] . (str_contains($t['url'], '?') && !str_contains($t['url'], 'format=json')
+          ? '&lang=' . urlencode($lang) . '&currency=' . urlencode($currency) . '&region=' . urlencode($region)
+          : '');
+      ?>
+      <div class="col">
+        <a href="<?= htmlspecialchars($href) ?>" <?= !empty($t['external']) ? 'target="_blank"' : '' ?> class="tile-card">
+          <div class="tile-icon" style="background:<?= $t['bg'] ?>;"><?= $t['icon'] ?></div>
+          <span class="tile-label"><?= htmlspecialchars($t['label']) ?></span>
+        </a>
+      </div>
+    <?php endforeach; ?>
   </section>
 
-  <!-- Category Pills -->
-  <div class="d-flex flex-wrap gap-2 mb-4">
-    <?php foreach (['all', 'tech', 'kitchen', 'audio'] as $catKey): ?>
-      <a href="?cat=<?= $catKey ?>&lang=<?= urlencode($lang) ?>&currency=<?= urlencode($currency) ?>"
-         class="btn btn-sm rounded-pill cat-pill <?= $category === $catKey ? 'active' : '' ?>">
-        <?= htmlspecialchars($i18n[$catKey]) ?>
-      </a>
-    <?php endforeach; ?>
+  <!-- Action Strip -->
+  <div class="post-banner p-2 px-3 mb-3 d-flex justify-content-between align-items-center">
+    <span>⚡ <?= htmlspecialchars($i18n['post_ad']) ?> · Source: <code><?= htmlspecialchars($source) ?></code></span>
+    <button class="btn btn-sm btn-success fw-bold" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer">
+      <?= htmlspecialchars($i18n['cart']) ?> (<span id="cartCount">0</span>)
+    </button>
   </div>
 
-  <!-- Products Grid -->
+  <!-- Trending Section -->
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h6 fw-bold mb-0"><?= htmlspecialchars($i18n['trending']) ?></h2>
+    <span class="small text-secondary"><?= count($products) ?> items</span>
+  </div>
+
   <?php if (empty($products)): ?>
-    <div class="text-center py-5 text-secondary border border-secondary-subtle rounded-4">
-      <?= htmlspecialchars($i18n['empty']) ?>
-    </div>
+    <div class="bg-white rounded-3 p-4 text-center text-secondary"><?= htmlspecialchars($i18n['empty']) ?></div>
   <?php else: ?>
-    <section class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
+    <section class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
       <?php foreach ($products as $p): ?>
         <?php
           $title = ($lang === 'am' && !empty($p['name_am'])) ? $p['name_am'] : ($p['name'] ?? '');
-          $desc  = ($lang === 'am' && !empty($p['description_am'])) ? $p['description_am'] : ($p['description'] ?? '');
+          $loc   = ($lang === 'am' && !empty($p['location_am'])) ? $p['location_am'] : ($p['location_en'] ?? 'Addis Ababa');
+          $cond  = ($lang === 'am' && !empty($p['condition_am'])) ? $p['condition_am'] : ($p['condition_en'] ?? 'New');
           $basePrice = (float)($p['price'] ?? 0);
           $converted = $basePrice * $rates[$currency]['rate'];
           $inStock = (int)($p['stock_qty'] ?? 0) > 0;
           $img = $p['image'] ?? 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80';
         ?>
         <div class="col">
-          <article class="card product-card h-100">
-            <div class="product-img-wrap">
-              <img src="<?= htmlspecialchars($img) ?>" alt="<?= htmlspecialchars($title) ?>" class="product-img" loading="lazy">
-              <span class="badge text-bg-primary position-absolute top-0 start-0 m-2">
-                <?= htmlspecialchars($p['badge'] ?? ($p['sku'] ?? 'ITEM')) ?>
+          <article class="ad-card">
+            <div class="ad-img-wrap">
+              <img src="<?= htmlspecialchars($img) ?>" alt="<?= htmlspecialchars($title) ?>" loading="lazy">
+              <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-1" style="font-size:.68rem;">
+                <?= htmlspecialchars($i18n['commission']) ?> <?= htmlspecialchars((string)($p['commission_rate'] ?? 0)) ?>%
               </span>
             </div>
-            <div class="card-body d-flex flex-column">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <small class="text-secondary"><?= htmlspecialchars($p['sku'] ?? '') ?></small>
-                <small class="text-info"><?= htmlspecialchars($i18n['commission']) ?> <?= htmlspecialchars((string)($p['commission_rate'] ?? 0)) ?>%</small>
-              </div>
-              <h6 class="card-title fw-bold text-white mb-1"><?= htmlspecialchars($title) ?></h6>
-              <p class="card-text text-secondary small flex-grow-1"><?= htmlspecialchars($desc) ?></p>
-              <div class="d-flex justify-content-between align-items-center pt-3 mt-2 border-top border-secondary-subtle">
-                <div class="price-text">
-                  <?= $rates[$currency]['symbol'] . number_format($converted, $rates[$currency]['decimals']) ?>
-                </div>
-                <button class="btn btn-info btn-sm fw-semibold" <?= $inStock ? '' : 'disabled' ?>
-                        onclick='addToCart(<?= json_encode([
-                          "sku" => $p["sku"] ?? (string)($p["id"] ?? ""),
-                          "name" => $title,
-                          "price_etb" => $basePrice
-                        ], JSON_UNESCAPED_UNICODE) ?>)'>
-                  <?= $inStock ? htmlspecialchars($i18n['add_cart']) : htmlspecialchars($i18n['out_stock']) ?>
-                </button>
-              </div>
+            <div class="p-2 d-flex flex-column flex-grow-1">
+              <div class="ad-price"><?= $rates[$currency]['symbol'] . number_format($converted, $rates[$currency]['decimals']) ?></div>
+              <div class="fw-semibold text-dark small text-truncate" title="<?= htmlspecialchars($title) ?>"><?= htmlspecialchars($title) ?></div>
+              <div class="ad-meta mt-auto pt-1">📍 <?= htmlspecialchars($loc) ?> · <?= htmlspecialchars($cond) ?></div>
+              <button class="btn btn-outline-success btn-sm fw-bold mt-2 w-100" <?= $inStock ? '' : 'disabled' ?>
+                      onclick='addToCart(<?= json_encode([
+                        "sku" => $p["sku"] ?? (string)($p["id"] ?? ""),
+                        "name" => $title,
+                        "price_etb" => $basePrice
+                      ], JSON_UNESCAPED_UNICODE) ?>)'>
+                <?= $inStock ? htmlspecialchars($i18n['add_cart']) : htmlspecialchars($i18n['out_stock']) ?>
+              </button>
             </div>
           </article>
         </div>
       <?php endforeach; ?>
     </section>
   <?php endif; ?>
-
-  <!-- Trust Strip -->
-  <section class="trust-strip p-3 p-md-4 mt-5">
-    <div class="row row-cols-1 row-cols-md-3 g-3 text-center">
-      <div class="col"><strong class="text-info d-block">4+ Currencies</strong><small class="text-secondary">ETB · USD · EUR · GBP</small></div>
-      <div class="col"><strong class="text-success d-block">Affiliate Tracking</strong><small class="text-secondary">Instant ?ref= Attribution</small></div>
-      <div class="col"><strong class="text-white d-block">Live JSON API</strong><small class="text-secondary">Supabase REST Powered</small></div>
-    </div>
-  </section>
 </main>
 
-<footer class="py-4 text-center text-secondary small">
-  <div class="container">
-    © <?= date('Y') ?> <?= htmlspecialchars($i18n['brand']) ?> — <?= htmlspecialchars($i18n['footer']) ?>
+<!-- Bottom Nav (Jiji mobile style) -->
+<nav class="bottom-nav">
+  <div class="container d-flex justify-content-around align-items-center" style="max-width:960px;">
+    <a href="index.php" class="active-tab">🏠<span><?= htmlspecialchars($i18n['nav_home']) ?></span></a>
+    <a href="?cat=tech">🔖<span><?= htmlspecialchars($i18n['nav_saved']) ?></span></a>
+    <button type="button" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer">🛒<span><?= htmlspecialchars($i18n['cart']) ?></span></button>
+    <a href="?format=json" target="_blank">⚡<span><?= htmlspecialchars($i18n['nav_api']) ?></span></a>
+    <a href="?ref=PARTNER">👤<span><?= htmlspecialchars($i18n['nav_profile']) ?></span></a>
   </div>
-</footer>
+</nav>
 
 <!-- Offcanvas Cart -->
-<div class="offcanvas offcanvas-end text-bg-dark" tabindex="-1" id="cartDrawer">
-  <div class="offcanvas-header border-bottom border-secondary">
-    <h5 class="offcanvas-title"><?= htmlspecialchars($i18n['cart']) ?></h5>
-    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+<div class="offcanvas offcanvas-end" tabindex="-1" id="cartDrawer">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="offcanvas-title fw-bold"><?= htmlspecialchars($i18n['cart']) ?></h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
   </div>
   <div class="offcanvas-body d-flex flex-column">
     <div id="cartItems" class="vstack gap-2 flex-grow-1"></div>
-    <div class="d-flex justify-content-between fw-bold border-top border-secondary pt-2 mt-2">
+    <div class="d-flex justify-content-between fw-bold border-top pt-2 mt-2">
       <span>Total</span>
       <span id="cartTotal" class="text-success">0</span>
     </div>
-    <pre id="checkoutJson" class="bg-black text-success p-2 rounded small mt-2" style="max-height:140px;overflow:auto;">{}</pre>
+    <pre id="checkoutJson" class="bg-dark text-success p-2 rounded small mt-2" style="max-height:140px;overflow:auto;">{}</pre>
     <button class="btn btn-success w-100 fw-bold mt-2" onclick="submitCheckout()">
       <?= htmlspecialchars($i18n['checkout']) ?>
     </button>
@@ -493,7 +559,7 @@ $i18n = [
 </div>
 
 <!-- Toast -->
-<div class="toast-container position-fixed bottom-0 end-0 p-3">
+<div class="toast-container position-fixed bottom-0 end-0 p-3 mb-5">
   <div id="cartToast" class="toast text-bg-success border-0" role="alert">
     <div class="d-flex">
       <div class="toast-body fw-semibold"><?= htmlspecialchars($i18n['toast_added']) ?></div>
@@ -508,11 +574,12 @@ $i18n = [
   const SYMBOL = <?= json_encode($rates[$currency]['symbol']) ?>;
   const DEC = <?= json_encode($rates[$currency]['decimals']) ?>;
   const CURRENCY = <?= json_encode($currency) ?>;
+  const CURRENT_LANG = <?= json_encode($lang) ?>;
   let cart = JSON.parse(localStorage.getItem('nexus_cart') || '[]');
 
-  document.getElementById('langSelect').addEventListener('change', e => {
+  document.getElementById('langToggle').addEventListener('click', () => {
     const u = new URL(window.location.href);
-    u.searchParams.set('lang', e.target.value);
+    u.searchParams.set('lang', CURRENT_LANG === 'en' ? 'am' : 'en');
     window.location.href = u.toString();
   });
 
@@ -542,10 +609,10 @@ $i18n = [
     wrap.innerHTML = cart.map((i, idx) => {
       sum += i.price_etb * i.qty;
       return `
-        <div class="d-flex justify-content-between align-items-center bg-black bg-opacity-25 p-2 rounded">
+        <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded border">
           <div>
             <div class="fw-semibold small">${i.name}</div>
-            <div class="text-info small">${fmt(i.price_etb)} × ${i.qty}</div>
+            <div class="text-success small">${fmt(i.price_etb)} × ${i.qty}</div>
           </div>
           <button class="btn btn-sm btn-outline-danger" onclick="removeItem(${idx})">×</button>
         </div>
