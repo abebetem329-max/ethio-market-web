@@ -420,6 +420,7 @@ $i18n = [
         'submit_ad' => 'Publish Listing',
         'login_btn' => 'Login / Sign Up',
         'logout_btn' => 'Logout',
+        'login_submit' => 'Login',
         'google_btn' => 'Continue with Google',
     ],
     'am' => [
@@ -457,6 +458,7 @@ $i18n = [
         'submit_ad' => 'ምርቱን ለጥፍ',
         'login_btn' => 'ግባ / ተመዝገብ',
         'logout_btn' => 'ውጣ',
+        'login_submit' => 'ግባ',
         'google_btn' => 'በGoogle ኢሜይል ግባ',
     ],
 ][$lang];
@@ -820,7 +822,7 @@ $tiles = [
               <input type="email" name="email" class="form-control" placeholder="Email" required>
               <input type="password" name="password" class="form-control" placeholder="Password" minlength="6" required>
               <button type="submit" class="btn btn-em-primary fw-bold w-100 mt-1">
-                <?= $lang === 'am' ? 'በኢሜይል ግባ' : 'Login with Email' ?>
+                <?= htmlspecialchars($i18n['login_submit']) ?>
               </button>
             </form>
           </div>
