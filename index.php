@@ -960,8 +960,13 @@ $tiles = [
   });
 
   function loginWithGoogle() {
+    let base = (SUPABASE_URL || '').trim();
+    if (!base.startsWith('http')) {
+      base = base.includes('.') ? 'https://' + base : `https://${base}.supabase.co`;
+    }
+    base = base.replace(/\/+$/, '');
     const redirectTo = encodeURIComponent(window.location.origin + '/index.php');
-    window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+    window.location.href = `${base}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
   }
 
   (async function syncGoogleSession() {
