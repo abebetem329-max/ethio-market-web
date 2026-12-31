@@ -180,8 +180,8 @@ if (($_GET['format'] ?? '') === 'json') {
     exit;
 }
 
-// 5.5) Auth endpoints (Login / Signup / Logout)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_GET['action'] ?? '', ['login', 'signup', 'logout'], true)) {
+// 5.5) Auth endpoints (Login / Signup / Logout / Google OAuth session sync)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_GET['action'] ?? '', ['login', 'signup', 'logout', 'google_session'], true)) {
     header('Content-Type: application/json; charset=utf-8');
     $act = $_GET['action'];
 
@@ -192,6 +192,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_GET['action'] ?? '', ['l
     }
 
     $payload = json_decode(file_get_contents('php://input'), true) ?: [];
+
+    if ($act === 'google_session') {
+        $token = trim($payload['access_token'] ?? '');
+        if ($token === '' || $supabaseKey === '' || $supabaseKey === 'YOUR_SUPABASE_ANON_KEY') {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'message' => 'Missing token or Supabase key.']);
+            exit;
+        }
+
+        $ch = curl_init($supabaseUrl . '/auth/v1/user');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_HTTPHEADER => [
+                'apikey: ' . $supabaseKey,
+                'Authorization: Bearer ' . $token,
+            ],
+        ]);
+        $res = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $user = json_decode($res ?: '{}', true) ?: [];
+        if ($res !== false && $code >= 200 && $code < 300 && !empty($user['email'])) {
+            $_SESSION['user'] = [
+                'id' => $user['id'] ?? null,
+                'email' => $user['email'],
+                'name' => $user['user_metadata']['full_name'] ?? explode('@', $user['email'])[0],
+                'access_token' => $token,
+                'auth_source' => 'google_oauth',
+            ];
+            echo json_encode(['status' => 'ok', 'user' => [
+                'email' => $_SESSION['user']['email'],
+                'name' => $_SESSION['user']['name'],
+                'auth_source' => 'google_oauth',
+            ]]);
+            exit;
+        }
+
+        http_response_code(401);
+        echo json_encode(['status' => 'error', 'message' => 'Invalid Google session token.']);
+        exit;
+    }
+
     $email = strtolower(trim($payload['email'] ?? ''));
     $password = (string)($payload['password'] ?? '');
     $fullName = trim($payload['full_name'] ?? '');
@@ -376,6 +420,7 @@ $i18n = [
         'submit_ad' => 'Publish Listing',
         'login_btn' => 'Login / Sign Up',
         'logout_btn' => 'Logout',
+        'google_btn' => 'Continue with Google',
     ],
     'am' => [
         'brand' => 'ኢትዮ ማርኬት',
@@ -412,6 +457,7 @@ $i18n = [
         'submit_ad' => 'ምርቱን ለጥፍ',
         'login_btn' => 'ግባ / ተመዝገብ',
         'logout_btn' => 'ውጣ',
+        'google_btn' => 'በGoogle ኢሜይል ግባ',
     ],
 ][$lang];
 
@@ -746,7 +792,7 @@ $tiles = [
   </div>
 </nav>
 
-<!-- Auth Modal (Login / Sign Up with Email) -->
+<!-- Auth Modal (Login / Sign Up with Email + Google OAuth) -->
 <div class="modal fade" id="authModal" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
@@ -789,6 +835,12 @@ $tiles = [
             </form>
           </div>
         </div>
+
+        <hr class="my-3">
+        <button type="button" class="btn btn-outline-dark fw-bold w-100" onclick="loginWithGoogle()">
+          <?= htmlspecialchars($i18n['google_btn']) ?>
+        </button>
+
         <div id="authMsg" class="small mt-2"></div>
       </div>
     </div>
@@ -889,6 +941,7 @@ $tiles = [
   const DEC = <?= json_encode($rates[$currency]['decimals']) ?>;
   const CURRENCY = <?= json_encode($currency) ?>;
   const CURRENT_LANG = <?= json_encode($lang) ?>;
+  const SUPABASE_URL = <?= json_encode($supabaseUrl) ?>;
   let CURRENT_USER = <?= json_encode($currentUser ? ['email' => $currentUser['email'], 'name' => $currentUser['name']] : null, JSON_UNESCAPED_UNICODE) ?>;
   let cart = JSON.parse(localStorage.getItem('ethio_market_cart') || '[]');
 
@@ -903,6 +956,28 @@ $tiles = [
     u.searchParams.set('currency', e.target.value);
     window.location.href = u.toString();
   });
+
+  function loginWithGoogle() {
+    const redirectTo = encodeURIComponent(window.location.origin + '/index.php');
+    window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+  }
+
+  (async function syncGoogleSession() {
+    if (!window.location.hash.includes('access_token=')) return;
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const accessToken = params.get('access_token');
+    if (!accessToken) return;
+
+    const res = await fetch('index.php?action=google_session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ access_token: accessToken })
+    });
+    if (res.ok) {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      window.location.reload();
+    }
+  })();
 
   function openPostAd() {
     if (!CURRENT_USER) {
