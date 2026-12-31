@@ -256,12 +256,12 @@ $i18n = [
 ][$lang];
 
 $tiles = [
-    ['key' => 'all',     'label' => $i18n['all'],     'bg' => '#e8f5e9', 'icon' => '🛍️', 'url' => '?cat=all'],
-    ['key' => 'trending','label' => $i18n['trending'],'bg' => '#fff3e0', 'icon' => '🔥', 'url' => '?cat=all'],
-    ['key' => 'tech',    'label' => $i18n['tech'],    'bg' => '#e3f2fd', 'icon' => '📱', 'url' => '?cat=tech'],
-    ['key' => 'kitchen', 'label' => $i18n['kitchen'], 'bg' => '#fce4ec', 'icon' => '☕', 'url' => '?cat=kitchen'],
-    ['key' => 'audio',   'label' => $i18n['audio'],   'bg' => '#ede7f6', 'icon' => '🎧', 'url' => '?cat=audio'],
-    ['key' => 'api',     'label' => 'JSON Feed',      'bg' => '#e0f2f1', 'icon' => '⚡', 'url' => '?format=json', 'external' => true],
+    ['key' => 'all',     'label' => $i18n['all'],     'glow' => 'rgba(56,189,248,.22)', 'icon' => '🛍️', 'url' => '?cat=all'],
+    ['key' => 'trending','label' => $i18n['trending'],'glow' => 'rgba(251,191,36,.22)', 'icon' => '🔥', 'url' => '?cat=all'],
+    ['key' => 'tech',    'label' => $i18n['tech'],    'glow' => 'rgba(99,102,241,.24)', 'icon' => '📱', 'url' => '?cat=tech'],
+    ['key' => 'kitchen', 'label' => $i18n['kitchen'], 'glow' => 'rgba(244,114,182,.22)','icon' => '☕', 'url' => '?cat=kitchen'],
+    ['key' => 'audio',   'label' => $i18n['audio'],   'glow' => 'rgba(168,85,247,.22)', 'icon' => '🎧', 'url' => '?cat=audio'],
+    ['key' => 'api',     'label' => 'JSON Feed',      'glow' => 'rgba(45,212,191,.22)', 'icon' => '⚡', 'url' => '?format=json', 'external' => true],
 ];
 ?>
 <!doctype html>
@@ -270,106 +270,156 @@ $tiles = [
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= htmlspecialchars($i18n['brand']) ?> — Marketplace</title>
-  <meta name="description" content="Marketplace storefront with multi-currency support, affiliate tracking, and live JSON catalog.">
+  <meta name="description" content="Glassmorphism marketplace storefront with multi-currency support, affiliate tracking, and live JSON catalog.">
   <link rel="canonical" href="<?= htmlspecialchars($baseUrl . '/') ?>">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
     :root {
-      --jiji-green: #00a651;
-      --jiji-green-dark: #008c44;
-      --jiji-bg: #eef2f5;
-      --jiji-card: #ffffff;
-      --jiji-text: #1f2937;
-      --jiji-muted: #6b7280;
+      --glass-bg: rgba(15, 23, 42, 0.58);
+      --glass-bg-strong: rgba(15, 23, 42, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-highlight: rgba(255, 255, 255, 0.24);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
     }
     body {
-      background: var(--jiji-bg);
-      color: var(--jiji-text);
-      padding-bottom: 76px;
+      background:
+        radial-gradient(900px circle at 15% -5%, rgba(56, 189, 248, 0.28), transparent 55%),
+        radial-gradient(800px circle at 90% 10%, rgba(168, 85, 247, 0.22), transparent 55%),
+        radial-gradient(700px circle at 50% 100%, rgba(14, 165, 233, 0.16), transparent 60%),
+        #070b14;
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 84px;
     }
-    .jiji-header {
-      background: var(--jiji-green);
-      color: #fff;
-      padding: 10px 0 18px;
-      border-bottom-left-radius: 14px;
-      border-bottom-right-radius: 14px;
+    .glass-header {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.78), rgba(15, 23, 42, 0.52));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 12px 0 20px;
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
     .brand-logo {
       font-weight: 900;
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       letter-spacing: -0.5px;
       color: #fff;
       text-decoration: none;
     }
-    .lang-pill {
-      background: rgba(255,255,255,.18);
-      border: 1px solid rgba(255,255,255,.45);
-      color: #fff;
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-weight: 700;
-      font-size: .85rem;
-    }
-    .search-box {
-      background: #fff;
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      color: #f1f5f9;
       border-radius: 10px;
+      padding: 5px 10px;
+      font-weight: 700;
+      font-size: .82rem;
+      transition: border-color .2s ease, background .2s ease;
+    }
+    .glass-pill:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+    }
+    .search-glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-highlight);
+      border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 4px 14px rgba(0,0,0,.12);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
-    .search-box select, .search-box input {
-      border: 0;
+    .search-glass select,
+    .search-glass input {
+      background: transparent !important;
+      color: #f8fafc !important;
+      border: 0 !important;
       box-shadow: none !important;
-      color: #111827;
     }
-    .search-box input::placeholder { color: #6b7280; }
+    .search-glass select option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .search-glass input::placeholder {
+      color: #94a3b8;
+      opacity: 1;
+    }
     .tile-card {
-      background: var(--jiji-card);
-      border-radius: 12px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
       padding: 12px 8px;
       text-align: center;
       text-decoration: none;
-      color: var(--jiji-text);
-      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+      color: var(--text-main);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 20px rgba(0,0,0,.22);
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 6px;
       height: 100%;
+      transition: transform .2s ease, border-color .2s ease;
+    }
+    .tile-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(56, 189, 248, 0.45);
     }
     .tile-icon {
       width: 48px;
       height: 48px;
-      border-radius: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.14);
       display: grid;
       place-items: center;
-      font-size: 1.45rem;
+      font-size: 1.4rem;
     }
     .tile-label {
       font-size: .78rem;
       font-weight: 600;
       line-height: 1.2;
+      color: #e2e8f0;
     }
-    .post-banner {
-      background: #fff9db;
-      border: 1px solid #f59f00;
-      color: #7c5800;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: .85rem;
+    .glass-banner {
+      background: linear-gradient(135deg, rgba(56,189,248,.16), rgba(168,85,247,.14));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-highlight);
+      color: #e0f2fe;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: .84rem;
     }
     .ad-card {
-      background: var(--jiji-card);
-      border-radius: 10px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 12px 26px rgba(0,0,0,.32);
       height: 100%;
       display: flex;
       flex-direction: column;
+      transition: transform .22s ease, border-color .22s ease;
+    }
+    .ad-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.45);
     }
     .ad-img-wrap {
       position: relative;
       height: 165px;
-      background: #f3f4f6;
+      background: rgba(2, 6, 23, 0.6);
+      overflow: hidden;
     }
     .ad-img-wrap img {
       width: 100%;
@@ -377,24 +427,42 @@ $tiles = [
       object-fit: cover;
     }
     .ad-price {
-      color: var(--jiji-green-dark);
+      color: #7dd3fc;
       font-weight: 800;
       font-size: 1rem;
     }
     .ad-meta {
       font-size: .74rem;
-      color: var(--jiji-muted);
+      color: var(--text-muted);
     }
-    .bottom-nav {
+    .btn-glass-accent {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      backdrop-filter: blur(8px);
+    }
+    .btn-glass-accent:hover {
+      background: var(--accent);
+      color: #070b14;
+      border-color: var(--accent);
+    }
+    .glass-bottom-nav {
       position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: #fff;
-      border-top: 1px solid #e5e7eb;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-highlight);
+      border-radius: 18px;
       z-index: 1030;
-      padding: 6px 0;
+      padding: 7px 6px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
     }
-    .bottom-nav a, .bottom-nav button {
-      color: #4b5563;
+    .glass-bottom-nav a,
+    .glass-bottom-nav button {
+      color: #cbd5e1;
       text-decoration: none;
       font-size: .72rem;
       font-weight: 600;
@@ -405,38 +473,47 @@ $tiles = [
       align-items: center;
       gap: 2px;
     }
-    .bottom-nav .active-tab { color: var(--jiji-green-dark); }
+    .glass-bottom-nav .active-tab {
+      color: #7dd3fc;
+    }
+    .offcanvas.glass-drawer {
+      background: rgba(10, 15, 29, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-left: 1px solid var(--glass-highlight);
+      color: #f8fafc;
+    }
   </style>
 </head>
 <body>
 
-<header class="jiji-header">
+<header class="glass-header">
   <div class="container" style="max-width:960px;">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <a class="brand-logo" href="index.php"><?= htmlspecialchars($i18n['brand']) ?></a>
       <div class="d-flex align-items-center gap-2">
         <?php if ($affiliateCode !== ''): ?>
-          <span class="badge bg-warning text-dark">REF: <?= htmlspecialchars($affiliateCode) ?></span>
+          <span class="badge rounded-pill text-bg-info text-dark">REF: <?= htmlspecialchars($affiliateCode) ?></span>
         <?php endif; ?>
-        <select id="currencySelect" class="lang-pill" aria-label="Currency">
+        <select id="currencySelect" class="glass-pill" aria-label="Currency">
           <?php foreach (array_keys($rates) as $cur): ?>
-            <option value="<?= $cur ?>" class="text-dark" <?= $currency === $cur ? 'selected' : '' ?>><?= $cur ?></option>
+            <option value="<?= $cur ?>" <?= $currency === $cur ? 'selected' : '' ?>><?= $cur ?></option>
           <?php endforeach; ?>
         </select>
-        <button id="langToggle" class="lang-pill" type="button">
+        <button id="langToggle" class="glass-pill" type="button">
           <?= $lang === 'en' ? '🇪🇹 AM' : '🌐 EN' ?>
         </button>
       </div>
     </div>
 
-    <div class="text-center fw-semibold mb-2" style="font-size:.95rem;">
+    <div class="text-center fw-semibold mb-2 text-light" style="font-size:.95rem;">
       <?= htmlspecialchars($i18n['hero_prompt']) ?>
     </div>
 
-    <form class="search-box row g-0 align-items-center" method="get" action="index.php">
+    <form class="search-glass row g-0 align-items-center" method="get" action="index.php">
       <input type="hidden" name="lang" value="<?= htmlspecialchars($lang) ?>">
       <input type="hidden" name="currency" value="<?= htmlspecialchars($currency) ?>">
-      <div class="col-5 border-end">
+      <div class="col-5" style="border-right:1px solid var(--glass-border);">
         <select name="region" class="form-select form-select-sm py-2" onchange="this.form.submit()">
           <option value="all" <?= $region === 'all' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['all_regions']) ?></option>
           <option value="addis" <?= $region === 'addis' ? 'selected' : '' ?>><?= htmlspecialchars($i18n['addis']) ?></option>
@@ -448,14 +525,14 @@ $tiles = [
       <div class="col-7 d-flex align-items-center">
         <input type="search" name="q" class="form-control form-control-sm py-2"
                placeholder="<?= htmlspecialchars($i18n['search_ph']) ?>" value="<?= htmlspecialchars($search) ?>">
-        <button class="btn btn-link text-success fw-bold px-3 text-decoration-none" type="submit">🔍</button>
+        <button class="btn btn-link text-info fw-bold px-3 text-decoration-none" type="submit">🔍</button>
       </div>
     </form>
   </div>
 </header>
 
 <main class="container py-3" style="max-width:960px;">
-  <!-- Quick Tiles (Jiji style) -->
+  <!-- Quick Tiles -->
   <section class="row row-cols-3 row-cols-sm-6 g-2 mb-3">
     <?php foreach ($tiles as $t): ?>
       <?php
@@ -465,7 +542,7 @@ $tiles = [
       ?>
       <div class="col">
         <a href="<?= htmlspecialchars($href) ?>" <?= !empty($t['external']) ? 'target="_blank"' : '' ?> class="tile-card">
-          <div class="tile-icon" style="background:<?= $t['bg'] ?>;"><?= $t['icon'] ?></div>
+          <div class="tile-icon" style="background:<?= $t['glow'] ?>;"><?= $t['icon'] ?></div>
           <span class="tile-label"><?= htmlspecialchars($t['label']) ?></span>
         </a>
       </div>
@@ -473,21 +550,21 @@ $tiles = [
   </section>
 
   <!-- Action Strip -->
-  <div class="post-banner p-2 px-3 mb-3 d-flex justify-content-between align-items-center">
-    <span>⚡ <?= htmlspecialchars($i18n['post_ad']) ?> · Source: <code><?= htmlspecialchars($source) ?></code></span>
-    <button class="btn btn-sm btn-success fw-bold" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer">
+  <div class="glass-banner p-2 px-3 mb-3 d-flex justify-content-between align-items-center">
+    <span>⚡ <?= htmlspecialchars($i18n['post_ad']) ?> · Source: <code class="text-info"><?= htmlspecialchars($source) ?></code></span>
+    <button class="btn btn-sm btn-glass-accent fw-bold" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer">
       <?= htmlspecialchars($i18n['cart']) ?> (<span id="cartCount">0</span>)
     </button>
   </div>
 
   <!-- Trending Section -->
   <div class="d-flex justify-content-between align-items-center mb-2">
-    <h2 class="h6 fw-bold mb-0"><?= htmlspecialchars($i18n['trending']) ?></h2>
+    <h2 class="h6 fw-bold mb-0 text-white"><?= htmlspecialchars($i18n['trending']) ?></h2>
     <span class="small text-secondary"><?= count($products) ?> items</span>
   </div>
 
   <?php if (empty($products)): ?>
-    <div class="bg-white rounded-3 p-4 text-center text-secondary"><?= htmlspecialchars($i18n['empty']) ?></div>
+    <div class="ad-card p-4 text-center text-secondary"><?= htmlspecialchars($i18n['empty']) ?></div>
   <?php else: ?>
     <section class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
       <?php foreach ($products as $p): ?>
@@ -504,15 +581,16 @@ $tiles = [
           <article class="ad-card">
             <div class="ad-img-wrap">
               <img src="<?= htmlspecialchars($img) ?>" alt="<?= htmlspecialchars($title) ?>" loading="lazy">
-              <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-1" style="font-size:.68rem;">
+              <span class="badge rounded-pill position-absolute bottom-0 start-0 m-1"
+                    style="background:rgba(15,23,42,.78);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);font-size:.68rem;">
                 <?= htmlspecialchars($i18n['commission']) ?> <?= htmlspecialchars((string)($p['commission_rate'] ?? 0)) ?>%
               </span>
             </div>
             <div class="p-2 d-flex flex-column flex-grow-1">
               <div class="ad-price"><?= $rates[$currency]['symbol'] . number_format($converted, $rates[$currency]['decimals']) ?></div>
-              <div class="fw-semibold text-dark small text-truncate" title="<?= htmlspecialchars($title) ?>"><?= htmlspecialchars($title) ?></div>
+              <div class="fw-semibold text-white small text-truncate" title="<?= htmlspecialchars($title) ?>"><?= htmlspecialchars($title) ?></div>
               <div class="ad-meta mt-auto pt-1">📍 <?= htmlspecialchars($loc) ?> · <?= htmlspecialchars($cond) ?></div>
-              <button class="btn btn-outline-success btn-sm fw-bold mt-2 w-100" <?= $inStock ? '' : 'disabled' ?>
+              <button class="btn btn-glass-accent btn-sm fw-bold mt-2 w-100" <?= $inStock ? '' : 'disabled' ?>
                       onclick='addToCart(<?= json_encode([
                         "sku" => $p["sku"] ?? (string)($p["id"] ?? ""),
                         "name" => $title,
@@ -528,8 +606,8 @@ $tiles = [
   <?php endif; ?>
 </main>
 
-<!-- Bottom Nav (Jiji mobile style) -->
-<nav class="bottom-nav">
+<!-- Glass Bottom Nav -->
+<nav class="glass-bottom-nav">
   <div class="container d-flex justify-content-around align-items-center" style="max-width:960px;">
     <a href="index.php" class="active-tab">🏠<span><?= htmlspecialchars($i18n['nav_home']) ?></span></a>
     <a href="?cat=tech">🔖<span><?= htmlspecialchars($i18n['nav_saved']) ?></span></a>
@@ -540,19 +618,19 @@ $tiles = [
 </nav>
 
 <!-- Offcanvas Cart -->
-<div class="offcanvas offcanvas-end" tabindex="-1" id="cartDrawer">
-  <div class="offcanvas-header border-bottom">
+<div class="offcanvas offcanvas-end glass-drawer" tabindex="-1" id="cartDrawer">
+  <div class="offcanvas-header border-bottom border-secondary-subtle">
     <h5 class="offcanvas-title fw-bold"><?= htmlspecialchars($i18n['cart']) ?></h5>
-    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
   </div>
   <div class="offcanvas-body d-flex flex-column">
     <div id="cartItems" class="vstack gap-2 flex-grow-1"></div>
-    <div class="d-flex justify-content-between fw-bold border-top pt-2 mt-2">
+    <div class="d-flex justify-content-between fw-bold border-top border-secondary-subtle pt-2 mt-2">
       <span>Total</span>
-      <span id="cartTotal" class="text-success">0</span>
+      <span id="cartTotal" class="text-info">0</span>
     </div>
-    <pre id="checkoutJson" class="bg-dark text-success p-2 rounded small mt-2" style="max-height:140px;overflow:auto;">{}</pre>
-    <button class="btn btn-success w-100 fw-bold mt-2" onclick="submitCheckout()">
+    <pre id="checkoutJson" class="bg-black bg-opacity-50 text-info p-2 rounded small mt-2 border border-secondary-subtle" style="max-height:140px;overflow:auto;">{}</pre>
+    <button class="btn btn-info w-100 fw-bold mt-2 text-dark" onclick="submitCheckout()">
       <?= htmlspecialchars($i18n['checkout']) ?>
     </button>
   </div>
@@ -560,10 +638,10 @@ $tiles = [
 
 <!-- Toast -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3 mb-5">
-  <div id="cartToast" class="toast text-bg-success border-0" role="alert">
+  <div id="cartToast" class="toast text-bg-info text-dark border-0" role="alert">
     <div class="d-flex">
       <div class="toast-body fw-semibold"><?= htmlspecialchars($i18n['toast_added']) ?></div>
-      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast"></button>
     </div>
   </div>
 </div>
@@ -609,10 +687,10 @@ $tiles = [
     wrap.innerHTML = cart.map((i, idx) => {
       sum += i.price_etb * i.qty;
       return `
-        <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded border">
+        <div class="d-flex justify-content-between align-items-center p-2 rounded" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);">
           <div>
             <div class="fw-semibold small">${i.name}</div>
-            <div class="text-success small">${fmt(i.price_etb)} × ${i.qty}</div>
+            <div class="text-info small">${fmt(i.price_etb)} × ${i.qty}</div>
           </div>
           <button class="btn btn-sm btn-outline-danger" onclick="removeItem(${idx})">×</button>
         </div>
