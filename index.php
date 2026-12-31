@@ -29,7 +29,7 @@ $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $baseUrl = $scheme . '://' . $host;
 
 // 4) Supabase REST API
-$supabaseUrl = rtrim(getenv('SUPABASE_URL') ?: 'https://futgnhdazetzmyzpjneb.supabase.co', '/');
+$supabaseUrl = rtrim(getenv('SUPABASE_URL') ?: 'https://wfqemnrqhdxnhuzpmoae.supabase.co', '/');
 $supabaseKey = getenv('SUPABASE_ANON_KEY') ?: '';
 
 $search = trim($_GET['q'] ?? '');
@@ -256,7 +256,11 @@ $i18n = [
       background: linear-gradient(135deg, rgba(17,24,39,.92), rgba(15,23,42,.8));
       border: 1px solid var(--border);
       border-radius: 22px;
-      animation: fadeUp .65s ease both;
+      animation: fadeUp .5s ease both;
+    }
+    .search-input::placeholder {
+      color: #94a3b8;
+      opacity: 1;
     }
     .cat-pill {
       border: 1px solid var(--border);
@@ -275,13 +279,9 @@ $i18n = [
       border: 1px solid var(--border);
       border-radius: 18px;
       overflow: hidden;
-      transform: translateY(20px);
-      opacity: 0;
-      transition: transform .45s cubic-bezier(.22,1,.36,1), opacity .45s ease, box-shadow .25s ease, border-color .25s ease;
-    }
-    .product-card.is-visible {
-      transform: translateY(0);
       opacity: 1;
+      transform: translateY(0);
+      transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
     }
     .product-card:hover {
       transform: translateY(-6px);
@@ -298,7 +298,7 @@ $i18n = [
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform .5s ease;
+      transition: transform .45s ease;
     }
     .product-card:hover .product-img {
       transform: scale(1.06);
@@ -319,7 +319,7 @@ $i18n = [
       background: rgba(7,11,20,.7);
     }
     @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(16px); }
+      from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
     }
   </style>
@@ -377,7 +377,7 @@ $i18n = [
           <input type="hidden" name="lang" value="<?= htmlspecialchars($lang) ?>">
           <input type="hidden" name="currency" value="<?= htmlspecialchars($currency) ?>">
           <div class="col-8 col-sm-9">
-            <input type="search" name="q" class="form-control form-control-lg bg-dark text-light border-secondary"
+            <input type="search" name="q" class="form-control form-control-lg bg-dark text-light border-secondary search-input"
                    placeholder="<?= htmlspecialchars($i18n['search_ph']) ?>" value="<?= htmlspecialchars($search) ?>">
           </div>
           <div class="col-4 col-sm-3 d-grid">
@@ -580,16 +580,6 @@ $i18n = [
     document.getElementById('checkoutJson').textContent = JSON.stringify(data, null, 2);
   }
 
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
-        io.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.1 });
-
-  document.querySelectorAll('.product-card').forEach(el => io.observe(el));
   renderCart();
 </script>
 </body>
