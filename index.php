@@ -494,7 +494,7 @@ $tiles = [
   <title><?= htmlspecialchars($i18n['brand']) ?> — Marketplace</title>
   <meta name="description" content="Ethio Market storefront with multi-currency support, affiliate tracking, and live JSON catalog.">
   <link rel="canonical" href="<?= htmlspecialchars($baseUrl . '/') ?>">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
   <style>
     :root {
       --em-indigo: #4F46E5;
@@ -951,15 +951,45 @@ $tiles = [
 </div>
 
 <script>
-  window.onerror = function(msg, url, line) {
-    const errDiv = document.createElement('div');
-    errDiv.style = 'position:fixed; bottom:10px; left:10px; right:10px; background:#e00; color:#fff; padding:10px; z-index:9999; font-size:12px; border-radius:4px;';
-    errDiv.innerHTML = '<strong>JS Error:</strong> ' + msg + ' (line ' + line + ')';
-    document.body.appendChild(errDiv);
-  };
+  window.__cdnErrors = [];
+  function showDiagBanner(text) {
+    let el = document.getElementById('emDiagBanner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'emDiagBanner';
+      el.style = 'position:fixed;bottom:56px;left:10px;right:10px;background:#b91c1c;color:#fff;padding:10px 12px;z-index:9999;font-size:12px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = text;
+  }
+  window.addEventListener('error', function(ev) {
+    if (ev && ev.target && (ev.target.tagName === 'SCRIPT' || ev.target.tagName === 'LINK')) {
+      const src = ev.target.src || ev.target.href || 'asset';
+      window.__cdnErrors.push(src);
+      showDiagBanner('<strong>CDN Load Error:</strong> ' + src + ' (line 0 / cross-origin)');
+      return;
+    }
+    if (ev && ev.message && ev.message !== 'Script error.') {
+      showDiagBanner('<strong>JS Error:</strong> ' + ev.message + ' (line ' + (ev.lineno || 0) + ')');
+    }
+  }, true);
+  function loadScriptFallback(primary, fallback, done) {
+    const s = document.createElement('script');
+    s.src = primary;
+    s.async = false;
+    s.onload = () => done && done(true);
+    s.onerror = () => {
+      if (!fallback) { done && done(false); return; }
+      const f = document.createElement('script');
+      f.src = fallback;
+      f.async = false;
+      f.onload = () => done && done(true);
+      f.onerror = () => done && done(false);
+      document.body.appendChild(f);
+    };
+    document.body.appendChild(s);
+  }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   const RATE = <?= json_encode($rates[$currency]['rate']) ?>;
   const SYMBOL = <?= json_encode($rates[$currency]['symbol']) ?>;
@@ -971,17 +1001,30 @@ $tiles = [
   let CURRENT_USER = <?= json_encode($currentUser ? ['email' => $currentUser['email'], 'name' => $currentUser['name']] : null, JSON_UNESCAPED_UNICODE) ?>;
   let cart = JSON.parse(localStorage.getItem('ethio_market_cart') || '[]');
   let syncingGoogle = false;
+  let supabaseClient = null;
 
-  const supabaseClient = (SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY' && window.supabase)
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: {
-          flowType: 'pkce',
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true
-        }
-      })
-    : null;
+  function openModalById(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(el).show();
+      return;
+    }
+    el.classList.add('show');
+    el.style.display = 'block';
+    el.removeAttribute('aria-hidden');
+  }
+
+  function closeModalById(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getInstance(el)?.hide();
+      return;
+    }
+    el.classList.remove('show');
+    el.style.display = 'none';
+  }
 
   document.getElementById('langToggle').addEventListener('click', () => {
     const u = new URL(window.location.href);
@@ -1015,12 +1058,11 @@ $tiles = [
   }
 
   async function loginWithGoogle() {
+    const redirectTo = window.location.origin + '/index.php';
     if (supabaseClient) {
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: 'google',
-        options: {
-          redirectTo: window.location.origin + '/index.php'
-        }
+        options: { redirectTo }
       });
       if (error) {
         const msg = document.getElementById('authMsg');
@@ -1031,11 +1073,10 @@ $tiles = [
       }
       return;
     }
-    const redirectTo = encodeURIComponent(window.location.origin + '/index.php');
-    window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+    window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
   }
 
-  (async function initAuthSession() {
+  async function initAuthSession() {
     if (window.location.hash.includes('access_token=')) {
       const params = new URLSearchParams(window.location.hash.slice(1));
       const accessToken = params.get('access_token');
@@ -1068,7 +1109,7 @@ $tiles = [
         }
       });
     }
-  })();
+  }
 
   async function openPostAd() {
     if (!CURRENT_USER && supabaseClient) {
@@ -1080,10 +1121,10 @@ $tiles = [
     }
 
     if (!CURRENT_USER) {
-      bootstrap.Modal.getOrCreateInstance(document.getElementById('authModal')).show();
+      openModalById('authModal');
       return;
     }
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('postAdModal')).show();
+    openModalById('postAdModal');
   }
 
   async function submitAuth(e, action) {
@@ -1111,8 +1152,8 @@ $tiles = [
     }
 
     CURRENT_USER = data.user;
-    bootstrap.Modal.getInstance(document.getElementById('authModal'))?.hide();
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('postAdModal')).show();
+    closeModalById('authModal');
+    openModalById('postAdModal');
   }
 
   async function logoutUser() {
@@ -1161,7 +1202,10 @@ $tiles = [
     else cart.push({ ...item, qty: 1 });
     localStorage.setItem('ethio_market_cart', JSON.stringify(cart));
     renderCart();
-    bootstrap.Toast.getOrCreateInstance(document.getElementById('cartToast'), { delay: 1400 }).show();
+    const t = document.getElementById('cartToast');
+    if (t && window.bootstrap?.Toast) {
+      window.bootstrap.Toast.getOrCreateInstance(t, { delay: 1400 }).show();
+    }
   }
 
   function removeItem(idx) {
@@ -1203,8 +1247,8 @@ $tiles = [
     const data = await res.json();
     if (res.status === 401) {
       CURRENT_USER = null;
-      bootstrap.Modal.getInstance(document.getElementById('postAdModal'))?.hide();
-      bootstrap.Modal.getOrCreateInstance(document.getElementById('authModal')).show();
+      closeModalById('postAdModal');
+      openModalById('authModal');
       return;
     }
     const out = document.getElementById('postAdResult');
@@ -1213,6 +1257,30 @@ $tiles = [
   }
 
   renderCart();
+
+  loadScriptFallback(
+    'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',
+    'https://unpkg.com/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',
+    () => {
+      loadScriptFallback(
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+        'https://unpkg.com/@supabase/supabase-js@2',
+        () => {
+          if (SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY' && window.supabase) {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+              auth: {
+                flowType: 'pkce',
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
+              }
+            });
+          }
+          initAuthSession();
+        }
+      );
+    }
+  );
 </script>
 </body>
 </html>
