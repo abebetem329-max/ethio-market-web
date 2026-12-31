@@ -950,6 +950,14 @@ $tiles = [
   </div>
 </div>
 
+<script>
+  window.onerror = function(msg, url, line) {
+    const errDiv = document.createElement('div');
+    errDiv.style = 'position:fixed; bottom:10px; left:10px; right:10px; background:#e00; color:#fff; padding:10px; z-index:9999; font-size:12px; border-radius:4px;';
+    errDiv.innerHTML = '<strong>JS Error:</strong> ' + msg + ' (line ' + line + ')';
+    document.body.appendChild(errDiv);
+  };
+</script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1028,7 +1036,6 @@ $tiles = [
   }
 
   (async function initAuthSession() {
-    // 1) Implicit hash fallback (#access_token=...)
     if (window.location.hash.includes('access_token=')) {
       const params = new URLSearchParams(window.location.hash.slice(1));
       const accessToken = params.get('access_token');
@@ -1039,7 +1046,6 @@ $tiles = [
       }
     }
 
-    // 2) Supabase SDK session / PKCE ?code= exchange
     if (supabaseClient) {
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (session?.access_token && !CURRENT_USER) {
