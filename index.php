@@ -38,6 +38,8 @@ $baseUrl = $scheme . '://' . $host;
 $supabaseUrl = rtrim(getenv('SUPABASE_URL') ?: 'https://wfqemnrqhdxnhuzpmoae.supabase.co', '/');
 $supabaseKey = getenv('SUPABASE_ANON_KEY') ?: '';
 
+$currentUser = $_SESSION['user'] ?? null;
+
 $search = trim($_GET['q'] ?? '');
 $category = trim($_GET['cat'] ?? 'all');
 $products = [];
@@ -178,9 +180,100 @@ if (($_GET['format'] ?? '') === 'json') {
     exit;
 }
 
+// 5.5) Auth endpoints (Login / Signup / Logout)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_GET['action'] ?? '', ['login', 'signup', 'logout'], true)) {
+    header('Content-Type: application/json; charset=utf-8');
+    $act = $_GET['action'];
+
+    if ($act === 'logout') {
+        unset($_SESSION['user']);
+        echo json_encode(['status' => 'logged_out']);
+        exit;
+    }
+
+    $payload = json_decode(file_get_contents('php://input'), true) ?: [];
+    $email = strtolower(trim($payload['email'] ?? ''));
+    $password = (string)($payload['password'] ?? '');
+    $fullName = trim($payload['full_name'] ?? '');
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 6) {
+        http_response_code(422);
+        echo json_encode([
+            'status' => 'error',
+            'message' => 'Valid email and password (min 6 characters) are required.',
+        ]);
+        exit;
+    }
+
+    if ($supabaseKey !== '' && $supabaseKey !== 'YOUR_SUPABASE_ANON_KEY') {
+        $authEndpoint = ($act === 'signup')
+            ? $supabaseUrl . '/auth/v1/signup'
+            : $supabaseUrl . '/auth/v1/token?grant_type=password';
+
+        $body = ['email' => $email, 'password' => $password];
+        if ($act === 'signup' && $fullName !== '') {
+            $body['data'] = ['full_name' => $fullName];
+        }
+
+        $ch = curl_init($authEndpoint);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_POSTFIELDS => json_encode($body),
+            CURLOPT_HTTPHEADER => [
+                'apikey: ' . $supabaseKey,
+                'Content-Type: application/json',
+            ],
+        ]);
+        $res = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $data = json_decode($res ?: '{}', true) ?: [];
+        if ($res !== false && $code >= 200 && $code < 300) {
+            $_SESSION['user'] = [
+                'id' => $data['user']['id'] ?? null,
+                'email' => $data['user']['email'] ?? $email,
+                'name' => $data['user']['user_metadata']['full_name'] ?? ($fullName ?: explode('@', $email)[0]),
+                'access_token' => $data['access_token'] ?? null,
+                'auth_source' => 'supabase',
+            ];
+            echo json_encode(['status' => 'ok', 'user' => [
+                'email' => $_SESSION['user']['email'],
+                'name' => $_SESSION['user']['name'],
+                'auth_source' => 'supabase',
+            ]]);
+            exit;
+        }
+
+        http_response_code($code >= 400 ? $code : 400);
+        echo json_encode([
+            'status' => 'error',
+            'message' => $data['error_description'] ?? $data['msg'] ?? 'Authentication failed.',
+        ]);
+        exit;
+    }
+
+    $_SESSION['user'] = [
+        'id' => 'local-' . substr(md5($email), 0, 8),
+        'email' => $email,
+        'name' => $fullName !== '' ? $fullName : explode('@', $email)[0],
+        'auth_source' => 'local_session',
+    ];
+    echo json_encode(['status' => 'ok', 'user' => $_SESSION['user']]);
+    exit;
+}
+
 // 6) Seller Post Ad JSON endpoint (?action=post_ad)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['action'] ?? '') === 'post_ad') {
     header('Content-Type: application/json; charset=utf-8');
+    if (empty($_SESSION['user'])) {
+        http_response_code(401);
+        echo json_encode(['status' => 'error', 'message' => 'Please login or sign up before posting an ad.']);
+        exit;
+    }
+
     $payload = json_decode(file_get_contents('php://input'), true) ?: [];
     $commission = isset($payload['commission_rate']) ? (float)$payload['commission_rate'] : 0.0;
     if ($commission <= 0 || $commission > 80) {
@@ -194,6 +287,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['action'] ?? '') === 'post_a
         'price' => (float)($payload['price'] ?? 0),
         'category' => trim($payload['category'] ?? 'tech'),
         'region' => trim($payload['region'] ?? 'addis'),
+        'seller_email' => $_SESSION['user']['email'],
         'commission_rate' => $commission,
         'commission_agreed' => !empty($payload['commission_agreed']),
         'is_active' => true,
@@ -226,6 +320,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['action'] ?? '') === 'post_a
         'status' => 'submitted',
         'saved_to_supabase' => $supabaseSaved,
         'listing_ref' => 'LST-' . strtoupper(bin2hex(random_bytes(3))),
+        'seller_email' => $_SESSION['user']['email'],
         'commission_rate' => $commission,
     ]);
     exit;
@@ -279,6 +374,8 @@ $i18n = [
         'commission_hint' => 'Required: specify the commission percentage you agree to pay this platform upon sale.',
         'commission_agree' => 'I agree to pay the commission percentage above when this product is listed/sold.',
         'submit_ad' => 'Publish Listing',
+        'login_btn' => 'Login / Sign Up',
+        'logout_btn' => 'Logout',
     ],
     'am' => [
         'brand' => 'ኢትዮ ማርኬት',
@@ -313,6 +410,8 @@ $i18n = [
         'commission_hint' => 'ግዴታ፦ ምርቱ ሲለጠፍ/ሲሸጥ ለዚህ ድርጅት የሚከፈለውን የኮሚሽን መቶኛ ያስገቡ።',
         'commission_agree' => 'ከላይ የተጠቀሰውን የኮሚሽን መቶኛ ለመክፈል እስማማለሁ።',
         'submit_ad' => 'ምርቱን ለጥፍ',
+        'login_btn' => 'ግባ / ተመዝገብ',
+        'logout_btn' => 'ውጣ',
     ],
 ][$lang];
 
@@ -349,7 +448,6 @@ $tiles = [
       color: var(--em-text);
       padding-bottom: 76px;
     }
-    /* Header uses the #4F46E5 -> #9333EA -> #EC4899 palette behind a Light Glass overlay */
     .glass-header {
       position: sticky;
       top: 0;
@@ -372,11 +470,10 @@ $tiles = [
     }
     .brand-logo {
       font-weight: 900;
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       letter-spacing: -0.4px;
       color: #ffffff;
       text-decoration: none;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
     }
     .glass-pill {
       background: rgba(255, 255, 255, 0.24);
@@ -387,7 +484,7 @@ $tiles = [
       border-radius: 10px;
       padding: 4px 10px;
       font-weight: 700;
-      font-size: .84rem;
+      font-size: .82rem;
     }
     .glass-pill option {
       color: #111827;
@@ -509,9 +606,9 @@ $tiles = [
 <header class="glass-header">
   <div class="container" style="max-width:960px;">
     <div class="light-glass-panel">
-      <div class="d-flex justify-content-between align-items-center mb-2">
+      <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
         <a class="brand-logo" href="index.php"><?= htmlspecialchars($i18n['brand']) ?></a>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
           <?php if ($affiliateCode !== ''): ?>
             <span class="badge bg-warning text-dark">REF: <?= htmlspecialchars($affiliateCode) ?></span>
           <?php endif; ?>
@@ -523,6 +620,16 @@ $tiles = [
           <button id="langToggle" class="glass-pill" type="button">
             <?= $lang === 'en' ? '🇪🇹 AM' : '🌐 EN' ?>
           </button>
+          <?php if ($currentUser): ?>
+            <span class="glass-pill" title="<?= htmlspecialchars($currentUser['email']) ?>">
+              <?= htmlspecialchars($currentUser['name']) ?>
+            </span>
+            <button class="glass-pill" type="button" onclick="logoutUser()"><?= htmlspecialchars($i18n['logout_btn']) ?></button>
+          <?php else: ?>
+            <button class="glass-pill" type="button" data-bs-toggle="modal" data-bs-target="#authModal">
+              <?= htmlspecialchars($i18n['login_btn']) ?>
+            </button>
+          <?php endif; ?>
         </div>
       </div>
 
@@ -574,7 +681,7 @@ $tiles = [
   <div class="post-banner p-2 px-3 mb-3 d-flex justify-content-between align-items-center gap-2">
     <span>⚡ Source: <code><?= htmlspecialchars($source) ?></code></span>
     <div class="d-flex gap-2">
-      <button class="btn btn-sm btn-warning fw-bold text-dark" data-bs-toggle="modal" data-bs-target="#postAdModal">
+      <button class="btn btn-sm btn-warning fw-bold text-dark" type="button" onclick="openPostAd()">
         + <?= htmlspecialchars($i18n['post_ad']) ?>
       </button>
       <button class="btn btn-sm btn-em-primary fw-bold" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer">
@@ -633,11 +740,60 @@ $tiles = [
   <div class="container d-flex justify-content-around align-items-center" style="max-width:960px;">
     <a href="index.php" class="active-tab">🏠<span><?= htmlspecialchars($i18n['nav_home']) ?></span></a>
     <a href="?cat=tech">🔖<span><?= htmlspecialchars($i18n['nav_saved']) ?></span></a>
-    <button type="button" data-bs-toggle="modal" data-bs-target="#postAdModal">➕<span><?= htmlspecialchars($i18n['nav_sell']) ?></span></button>
+    <button type="button" onclick="openPostAd()">➕<span><?= htmlspecialchars($i18n['nav_sell']) ?></span></button>
     <button type="button" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer">🛒<span><?= htmlspecialchars($i18n['cart']) ?></span></button>
     <a href="?format=json" target="_blank">⚡<span><?= htmlspecialchars($i18n['nav_api']) ?></span></a>
   </div>
 </nav>
+
+<!-- Auth Modal (Login / Sign Up with Email) -->
+<div class="modal fade" id="authModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><?= $lang === 'am' ? 'መጀመሪያ ይግቡ / ይመዝገቡ' : 'Login or Sign Up to Sell' ?></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <ul class="nav nav-pills nav-fill mb-3" role="tablist">
+          <li class="nav-item">
+            <button class="nav-link active fw-bold" data-bs-toggle="pill" data-bs-target="#loginTab" type="button">
+              <?= $lang === 'am' ? 'ግባ (Login)' : 'Login' ?>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#signupTab" type="button">
+              <?= $lang === 'am' ? 'ተመዝገብ (Sign Up)' : 'Sign Up' ?>
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="loginTab">
+            <form onsubmit="submitAuth(event, 'login')" class="vstack gap-2">
+              <input type="email" name="email" class="form-control" placeholder="Email" required>
+              <input type="password" name="password" class="form-control" placeholder="Password" minlength="6" required>
+              <button type="submit" class="btn btn-em-primary fw-bold w-100 mt-1">
+                <?= $lang === 'am' ? 'በኢሜይል ግባ' : 'Login with Email' ?>
+              </button>
+            </form>
+          </div>
+          <div class="tab-pane fade" id="signupTab">
+            <form onsubmit="submitAuth(event, 'signup')" class="vstack gap-2">
+              <input type="text" name="full_name" class="form-control" placeholder="<?= $lang === 'am' ? 'ሙሉ ስም' : 'Full Name' ?>" required>
+              <input type="email" name="email" class="form-control" placeholder="Email" required>
+              <input type="password" name="password" class="form-control" placeholder="Password (min 6 chars)" minlength="6" required>
+              <button type="submit" class="btn btn-em-primary fw-bold w-100 mt-1">
+                <?= $lang === 'am' ? 'አዲስ መለያ ፍጠር' : 'Create Account' ?>
+              </button>
+            </form>
+          </div>
+        </div>
+        <div id="authMsg" class="small mt-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Post Ad Modal with Mandatory Seller Commission Agreement -->
 <div class="modal fade" id="postAdModal" tabindex="-1">
@@ -733,6 +889,7 @@ $tiles = [
   const DEC = <?= json_encode($rates[$currency]['decimals']) ?>;
   const CURRENCY = <?= json_encode($currency) ?>;
   const CURRENT_LANG = <?= json_encode($lang) ?>;
+  let CURRENT_USER = <?= json_encode($currentUser ? ['email' => $currentUser['email'], 'name' => $currentUser['name']] : null, JSON_UNESCAPED_UNICODE) ?>;
   let cart = JSON.parse(localStorage.getItem('ethio_market_cart') || '[]');
 
   document.getElementById('langToggle').addEventListener('click', () => {
@@ -746,6 +903,47 @@ $tiles = [
     u.searchParams.set('currency', e.target.value);
     window.location.href = u.toString();
   });
+
+  function openPostAd() {
+    if (!CURRENT_USER) {
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('authModal')).show();
+      return;
+    }
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('postAdModal')).show();
+  }
+
+  async function submitAuth(e, action) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const msg = document.getElementById('authMsg');
+    msg.className = 'small mt-2 text-secondary';
+    msg.textContent = 'Processing...';
+
+    const res = await fetch(`index.php?action=${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        full_name: fd.get('full_name') || '',
+        email: fd.get('email'),
+        password: fd.get('password')
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.className = 'small mt-2 text-danger fw-semibold';
+      msg.textContent = data.message || 'Authentication failed.';
+      return;
+    }
+
+    CURRENT_USER = data.user;
+    bootstrap.Modal.getInstance(document.getElementById('authModal'))?.hide();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('postAdModal')).show();
+  }
+
+  async function logoutUser() {
+    await fetch('index.php?action=logout', { method: 'POST' });
+    window.location.reload();
+  }
 
   function fmt(val) {
     return SYMBOL + (val * RATE).toFixed(DEC);
@@ -823,6 +1021,11 @@ $tiles = [
       body: JSON.stringify(payload)
     });
     const data = await res.json();
+    if (res.status === 401) {
+      bootstrap.Modal.getInstance(document.getElementById('postAdModal'))?.hide();
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('authModal')).show();
+      return;
+    }
     const out = document.getElementById('postAdResult');
     out.style.display = 'block';
     out.textContent = JSON.stringify(data, null, 2);
