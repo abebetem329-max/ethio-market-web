@@ -199,7 +199,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_GET['action'] ?? '', ['l
     $act = $_GET['action'];
 
     if ($act === 'logout') {
-        unset($_SESSION['user']);
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
+        session_destroy();
         echo json_encode(['status' => 'logged_out']);
         exit;
     }
@@ -229,6 +234,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_GET['action'] ?? '', ['l
 
         $user = json_decode($res ?: '{}', true) ?: [];
         if ($res !== false && $code >= 200 && $code < 300 && !empty($user['email'])) {
+            session_regenerate_id(true);
             $_SESSION['user'] = [
                 'id' => $user['id'] ?? null,
                 'email' => $user['email'],
@@ -289,6 +295,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_GET['action'] ?? '', ['l
 
         $data = json_decode($res ?: '{}', true) ?: [];
         if ($res !== false && $code >= 200 && $code < 300) {
+            session_regenerate_id(true);
             $_SESSION['user'] = [
                 'id' => $data['user']['id'] ?? null,
                 'email' => $data['user']['email'] ?? $email,
@@ -312,6 +319,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_GET['action'] ?? '', ['l
         exit;
     }
 
+    session_regenerate_id(true);
     $_SESSION['user'] = [
         'id' => 'local-' . substr(md5($email), 0, 8),
         'email' => $email,
@@ -505,161 +513,42 @@ $tiles = [
       --em-text: #1f2937;
       --em-muted: #6b7280;
     }
-    body {
-      background: var(--em-bg);
-      color: var(--em-text);
-      padding-bottom: 76px;
-    }
+    body { background: var(--em-bg); color: var(--em-text); padding-bottom: 76px; }
     .glass-header {
-      position: sticky;
-      top: 0;
-      z-index: 1020;
+      position: sticky; top: 0; z-index: 1020;
       background: linear-gradient(135deg, var(--em-indigo) 0%, var(--em-purple) 52%, var(--em-pink) 100%);
-      padding: 12px 0 18px;
-      border-bottom-left-radius: 22px;
-      border-bottom-right-radius: 22px;
+      padding: 12px 0 18px; border-bottom-left-radius: 22px; border-bottom-right-radius: 22px;
       box-shadow: 0 10px 28px rgba(79, 70, 229, 0.25);
     }
     .light-glass-panel {
-      background: rgba(255, 255, 255, 0.20);
-      backdrop-filter: blur(18px) saturate(160%);
+      background: rgba(255, 255, 255, 0.20); backdrop-filter: blur(18px) saturate(160%);
       -webkit-backdrop-filter: blur(18px) saturate(160%);
-      border: 1px solid rgba(255, 255, 255, 0.38);
-      border-radius: 18px;
-      padding: 12px 14px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
-      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.38); border-radius: 18px; padding: 12px 14px; color: #ffffff;
     }
-    .brand-logo {
-      font-weight: 900;
-      font-size: 1.35rem;
-      letter-spacing: -0.4px;
-      color: #ffffff;
-      text-decoration: none;
-    }
+    .brand-logo { font-weight: 900; font-size: 1.35rem; letter-spacing: -0.4px; color: #ffffff; text-decoration: none; }
     .glass-pill {
-      background: rgba(255, 255, 255, 0.24);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.48);
-      color: #ffffff;
-      border-radius: 10px;
-      padding: 4px 10px;
-      font-weight: 700;
-      font-size: .82rem;
+      background: rgba(255, 255, 255, 0.24); border: 1px solid rgba(255, 255, 255, 0.48);
+      color: #ffffff; border-radius: 10px; padding: 4px 10px; font-weight: 700; font-size: .82rem;
     }
-    .glass-pill option {
-      color: #111827;
-      background: #ffffff;
-    }
-    .search-box {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
-    }
-    .search-box select, .search-box input {
-      border: 0;
-      box-shadow: none !important;
-      color: #111827;
-      background: transparent;
-    }
-    .search-box input::placeholder { color: #6b7280; }
+    .glass-pill option { color: #111827; background: #ffffff; }
+    .search-box { background: rgba(255, 255, 255, 0.92); border-radius: 12px; overflow: hidden; }
+    .search-box select, .search-box input { border: 0; box-shadow: none !important; color: #111827; background: transparent; }
     .tile-card {
-      background: var(--em-card);
-      border-radius: 12px;
-      padding: 12px 8px;
-      text-align: center;
-      text-decoration: none;
-      color: var(--em-text);
-      box-shadow: 0 1px 3px rgba(0,0,0,.06);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      height: 100%;
+      background: var(--em-card); border-radius: 12px; padding: 12px 8px; text-align: center;
+      text-decoration: none; color: var(--em-text); box-shadow: 0 1px 3px rgba(0,0,0,.06);
+      display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%;
     }
-    .tile-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      display: grid;
-      place-items: center;
-      font-size: 1.45rem;
-    }
-    .tile-label {
-      font-size: .78rem;
-      font-weight: 600;
-      line-height: 1.2;
-    }
-    .post-banner {
-      background: #fff9db;
-      border: 1px solid #f59f00;
-      color: #7c5800;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: .85rem;
-    }
-    .ad-card {
-      background: var(--em-card);
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow: 0 1px 4px rgba(0,0,0,.08);
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-    }
-    .ad-img-wrap {
-      position: relative;
-      height: 165px;
-      background: #f3f4f6;
-    }
-    .ad-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .ad-price {
-      color: var(--em-indigo);
-      font-weight: 800;
-      font-size: 1rem;
-    }
-    .ad-meta {
-      font-size: .74rem;
-      color: var(--em-muted);
-    }
-    .btn-em-primary {
-      background: linear-gradient(135deg, var(--em-indigo), var(--em-purple));
-      color: #fff;
-      border: 0;
-    }
-    .btn-em-primary:hover {
-      background: linear-gradient(135deg, #4338ca, #7e22ce);
-      color: #fff;
-    }
-    .bottom-nav {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: #fff;
-      border-top: 1px solid #e5e7eb;
-      z-index: 1030;
-      padding: 6px 0;
-    }
-    .bottom-nav a, .bottom-nav button {
-      color: #4b5563;
-      text-decoration: none;
-      font-size: .72rem;
-      font-weight: 600;
-      background: none;
-      border: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
+    .tile-icon { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; font-size: 1.45rem; }
+    .tile-label { font-size: .78rem; font-weight: 600; line-height: 1.2; }
+    .post-banner { background: #fff9db; border: 1px solid #f59f00; color: #7c5800; border-radius: 10px; font-weight: 700; font-size: .85rem; }
+    .ad-card { background: var(--em-card); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); height: 100%; display: flex; flex-direction: column; }
+    .ad-img-wrap { position: relative; height: 165px; background: #f3f4f6; }
+    .ad-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .ad-price { color: var(--em-indigo); font-weight: 800; font-size: 1rem; }
+    .ad-meta { font-size: .74rem; color: var(--em-muted); }
+    .btn-em-primary { background: linear-gradient(135deg, var(--em-indigo), var(--em-purple)); color: #fff; border: 0; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e5e7eb; z-index: 1030; padding: 6px 0; }
+    .bottom-nav a, .bottom-nav button { color: #4b5563; text-decoration: none; font-size: .72rem; font-weight: 600; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .bottom-nav .active-tab { color: var(--em-indigo); }
   </style>
 </head>
@@ -679,25 +568,17 @@ $tiles = [
               <option value="<?= $cur ?>" <?= $currency === $cur ? 'selected' : '' ?>><?= $cur ?></option>
             <?php endforeach; ?>
           </select>
-          <button id="langToggle" class="glass-pill" type="button">
-            <?= $lang === 'en' ? '🇪🇹 AM' : '🌐 EN' ?>
-          </button>
+          <button id="langToggle" class="glass-pill" type="button"><?= $lang === 'en' ? '🇪🇹 AM' : '🌐 EN' ?></button>
           <?php if ($currentUser): ?>
-            <span class="glass-pill" title="<?= htmlspecialchars($currentUser['email']) ?>">
-              <?= htmlspecialchars($currentUser['name']) ?>
-            </span>
+            <span class="glass-pill" title="<?= htmlspecialchars($currentUser['email']) ?>"><?= htmlspecialchars($currentUser['name']) ?></span>
             <button class="glass-pill" type="button" onclick="logoutUser()"><?= htmlspecialchars($i18n['logout_btn']) ?></button>
           <?php else: ?>
-            <button class="glass-pill" type="button" data-bs-toggle="modal" data-bs-target="#authModal">
-              <?= htmlspecialchars($i18n['login_btn']) ?>
-            </button>
+            <button class="glass-pill" type="button" data-bs-toggle="modal" data-bs-target="#authModal"><?= htmlspecialchars($i18n['login_btn']) ?></button>
           <?php endif; ?>
         </div>
       </div>
 
-      <div class="text-center fw-semibold mb-2 text-white" style="font-size:.95rem;">
-        <?= htmlspecialchars($i18n['hero_prompt']) ?>
-      </div>
+      <div class="text-center fw-semibold mb-2 text-white" style="font-size:.95rem;"><?= htmlspecialchars($i18n['hero_prompt']) ?></div>
 
       <form class="search-box row g-0 align-items-center" method="get" action="index.php">
         <input type="hidden" name="lang" value="<?= htmlspecialchars($lang) ?>">
@@ -712,8 +593,7 @@ $tiles = [
           </select>
         </div>
         <div class="col-7 d-flex align-items-center">
-          <input type="search" name="q" class="form-control form-control-sm py-2"
-                 placeholder="<?= htmlspecialchars($i18n['search_ph']) ?>" value="<?= htmlspecialchars($search) ?>">
+          <input type="search" name="q" class="form-control form-control-sm py-2" placeholder="<?= htmlspecialchars($i18n['search_ph']) ?>" value="<?= htmlspecialchars($search) ?>">
           <button class="btn btn-link fw-bold px-3 text-decoration-none" style="color:var(--em-purple);" type="submit">🔍</button>
         </div>
       </form>
@@ -722,7 +602,6 @@ $tiles = [
 </header>
 
 <main class="container py-3" style="max-width:960px;">
-  <!-- Quick Tiles -->
   <section class="row row-cols-3 row-cols-sm-6 g-2 mb-3">
     <?php foreach ($tiles as $t): ?>
       <?php
@@ -739,20 +618,16 @@ $tiles = [
     <?php endforeach; ?>
   </section>
 
-  <!-- Action Strip -->
   <div class="post-banner p-2 px-3 mb-3 d-flex justify-content-between align-items-center gap-2">
     <span>⚡ Source: <code><?= htmlspecialchars($source) ?></code></span>
     <div class="d-flex gap-2">
-      <button class="btn btn-sm btn-warning fw-bold text-dark" type="button" onclick="openPostAd()">
-        + <?= htmlspecialchars($i18n['post_ad']) ?>
-      </button>
+      <button class="btn btn-sm btn-warning fw-bold text-dark" type="button" onclick="openPostAd()">+ <?= htmlspecialchars($i18n['post_ad']) ?></button>
       <button class="btn btn-sm btn-em-primary fw-bold" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer">
         <?= htmlspecialchars($i18n['cart']) ?> (<span id="cartCount">0</span>)
       </button>
     </div>
   </div>
 
-  <!-- Trending Section -->
   <div class="d-flex justify-content-between align-items-center mb-2">
     <h2 class="h6 fw-bold mb-0"><?= htmlspecialchars($i18n['trending']) ?></h2>
     <span class="small text-secondary"><?= count($products) ?> items</span>
@@ -774,19 +649,13 @@ $tiles = [
         ?>
         <div class="col">
           <article class="ad-card">
-            <div class="ad-img-wrap">
-              <img src="<?= htmlspecialchars($img) ?>" alt="<?= htmlspecialchars($title) ?>" loading="lazy">
-            </div>
+            <div class="ad-img-wrap"><img src="<?= htmlspecialchars($img) ?>" alt="<?= htmlspecialchars($title) ?>" loading="lazy"></div>
             <div class="p-2 d-flex flex-column flex-grow-1">
               <div class="ad-price"><?= $rates[$currency]['symbol'] . number_format($converted, $rates[$currency]['decimals']) ?></div>
-              <div class="fw-semibold text-dark small text-truncate" title="<?= htmlspecialchars($title) ?>"><?= htmlspecialchars($title) ?></div>
+              <div class="fw-semibold text-dark small text-truncate"><?= htmlspecialchars($title) ?></div>
               <div class="ad-meta mt-auto pt-1">📍 <?= htmlspecialchars($loc) ?> · <?= htmlspecialchars($cond) ?></div>
               <button class="btn btn-sm btn-em-primary fw-bold mt-2 w-100" <?= $inStock ? '' : 'disabled' ?>
-                      onclick='addToCart(<?= json_encode([
-                        "sku" => $p["sku"] ?? (string)($p["id"] ?? ""),
-                        "name" => $title,
-                        "price_etb" => $basePrice
-                      ], JSON_UNESCAPED_UNICODE) ?>)'>
+                      onclick='addToCart(<?= json_encode(["sku" => $p["sku"] ?? (string)($p["id"] ?? ""), "name" => $title, "price_etb" => $basePrice], JSON_UNESCAPED_UNICODE) ?>)'>
                 <?= $inStock ? htmlspecialchars($i18n['add_cart']) : htmlspecialchars($i18n['out_stock']) ?>
               </button>
             </div>
@@ -797,7 +666,6 @@ $tiles = [
   <?php endif; ?>
 </main>
 
-<!-- Bottom Nav -->
 <nav class="bottom-nav">
   <div class="container d-flex justify-content-around align-items-center" style="max-width:960px;">
     <a href="index.php" class="active-tab">🏠<span><?= htmlspecialchars($i18n['nav_home']) ?></span></a>
@@ -808,7 +676,6 @@ $tiles = [
   </div>
 </nav>
 
-<!-- Auth Modal (Login / Sign Up with Email + Google OAuth) -->
 <div class="modal fade" id="authModal" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
@@ -818,26 +685,15 @@ $tiles = [
       </div>
       <div class="modal-body">
         <ul class="nav nav-pills nav-fill mb-3" role="tablist">
-          <li class="nav-item">
-            <button class="nav-link active fw-bold" data-bs-toggle="pill" data-bs-target="#loginTab" type="button">
-              <?= $lang === 'am' ? 'ግባ (Login)' : 'Login' ?>
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#signupTab" type="button">
-              <?= $lang === 'am' ? 'ተመዝገብ (Sign Up)' : 'Sign Up' ?>
-            </button>
-          </li>
+          <li class="nav-item"><button class="nav-link active fw-bold" data-bs-toggle="pill" data-bs-target="#loginTab" type="button"><?= $lang === 'am' ? 'ግባ (Login)' : 'Login' ?></button></li>
+          <li class="nav-item"><button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#signupTab" type="button"><?= $lang === 'am' ? 'ተመዝገብ (Sign Up)' : 'Sign Up' ?></button></li>
         </ul>
-
         <div class="tab-content">
           <div class="tab-pane fade show active" id="loginTab">
             <form onsubmit="submitAuth(event, 'login')" class="vstack gap-2">
               <input type="email" name="email" class="form-control" placeholder="Email" required>
               <input type="password" name="password" class="form-control" placeholder="Password" minlength="6" required>
-              <button type="submit" class="btn btn-em-primary fw-bold w-100 mt-1">
-                <?= htmlspecialchars($i18n['login_submit']) ?>
-              </button>
+              <button type="submit" class="btn btn-em-primary fw-bold w-100 mt-1"><?= htmlspecialchars($i18n['login_submit']) ?></button>
             </form>
           </div>
           <div class="tab-pane fade" id="signupTab">
@@ -845,25 +701,18 @@ $tiles = [
               <input type="text" name="full_name" class="form-control" placeholder="<?= $lang === 'am' ? 'ሙሉ ስም' : 'Full Name' ?>" required>
               <input type="email" name="email" class="form-control" placeholder="Email" required>
               <input type="password" name="password" class="form-control" placeholder="Password (min 6 chars)" minlength="6" required>
-              <button type="submit" class="btn btn-em-primary fw-bold w-100 mt-1">
-                <?= $lang === 'am' ? 'አዲስ መለያ ፍጠር' : 'Create Account' ?>
-              </button>
+              <button type="submit" class="btn btn-em-primary fw-bold w-100 mt-1"><?= $lang === 'am' ? 'አዲስ መለያ ፍጠር' : 'Create Account' ?></button>
             </form>
           </div>
         </div>
-
         <hr class="my-3">
-        <button type="button" class="btn btn-outline-dark fw-bold w-100" onclick="loginWithGoogle()">
-          <?= htmlspecialchars($i18n['google_btn']) ?>
-        </button>
-
+        <button type="button" class="btn btn-outline-dark fw-bold w-100" onclick="loginWithGoogle()"><?= htmlspecialchars($i18n['google_btn']) ?></button>
         <div id="authMsg" class="small mt-2"></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Post Ad Modal with Mandatory Seller Commission Agreement -->
 <div class="modal fade" id="postAdModal" tabindex="-1">
   <div class="modal-dialog">
     <form class="modal-content" id="postAdForm" onsubmit="submitPostAd(event)">
@@ -903,14 +752,10 @@ $tiles = [
             </select>
           </div>
         </div>
-        <div class="alert alert-warning py-2 small mb-0">
-          <?= htmlspecialchars($i18n['commission_hint']) ?>
-        </div>
+        <div class="alert alert-warning py-2 small mb-0"><?= htmlspecialchars($i18n['commission_hint']) ?></div>
         <div class="form-check">
           <input class="form-check-input" type="checkbox" name="commission_agreed" id="commissionAgree" required>
-          <label class="form-check-label small" for="commissionAgree">
-            <?= htmlspecialchars($i18n['commission_agree']) ?>
-          </label>
+          <label class="form-check-label small" for="commissionAgree"><?= htmlspecialchars($i18n['commission_agree']) ?></label>
         </div>
         <pre id="postAdResult" class="bg-dark text-success p-2 rounded small mb-0" style="display:none;"></pre>
       </div>
@@ -921,7 +766,6 @@ $tiles = [
   </div>
 </div>
 
-<!-- Offcanvas Cart -->
 <div class="offcanvas offcanvas-end" tabindex="-1" id="cartDrawer">
   <div class="offcanvas-header border-bottom">
     <h5 class="offcanvas-title fw-bold"><?= htmlspecialchars($i18n['cart']) ?></h5>
@@ -934,13 +778,10 @@ $tiles = [
       <span id="cartTotal" style="color:var(--em-indigo);">0</span>
     </div>
     <pre id="checkoutJson" class="bg-dark text-info p-2 rounded small mt-2" style="max-height:140px;overflow:auto;">{}</pre>
-    <button class="btn btn-em-primary w-100 fw-bold mt-2" onclick="submitCheckout()">
-      <?= htmlspecialchars($i18n['checkout']) ?>
-    </button>
+    <button class="btn btn-em-primary w-100 fw-bold mt-2" onclick="submitCheckout()"><?= htmlspecialchars($i18n['checkout']) ?></button>
   </div>
 </div>
 
-<!-- Toast -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3 mb-5">
   <div id="cartToast" class="toast text-white border-0" style="background:linear-gradient(135deg,#4F46E5,#9333EA);" role="alert">
     <div class="d-flex">
@@ -950,46 +791,6 @@ $tiles = [
   </div>
 </div>
 
-<script>
-  window.__cdnErrors = [];
-  function showDiagBanner(text) {
-    let el = document.getElementById('emDiagBanner');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'emDiagBanner';
-      el.style = 'position:fixed;bottom:56px;left:10px;right:10px;background:#b91c1c;color:#fff;padding:10px 12px;z-index:9999;font-size:12px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);';
-      document.body.appendChild(el);
-    }
-    el.innerHTML = text;
-  }
-  window.addEventListener('error', function(ev) {
-    if (ev && ev.target && (ev.target.tagName === 'SCRIPT' || ev.target.tagName === 'LINK')) {
-      const src = ev.target.src || ev.target.href || 'asset';
-      window.__cdnErrors.push(src);
-      showDiagBanner('<strong>CDN Load Error:</strong> ' + src + ' (line 0 / cross-origin)');
-      return;
-    }
-    if (ev && ev.message && ev.message !== 'Script error.') {
-      showDiagBanner('<strong>JS Error:</strong> ' + ev.message + ' (line ' + (ev.lineno || 0) + ')');
-    }
-  }, true);
-  function loadScriptFallback(primary, fallback, done) {
-    const s = document.createElement('script');
-    s.src = primary;
-    s.async = false;
-    s.onload = () => done && done(true);
-    s.onerror = () => {
-      if (!fallback) { done && done(false); return; }
-      const f = document.createElement('script');
-      f.src = fallback;
-      f.async = false;
-      f.onload = () => done && done(true);
-      f.onerror = () => done && done(false);
-      document.body.appendChild(f);
-    };
-    document.body.appendChild(s);
-  }
-</script>
 <script>
   const RATE = <?= json_encode($rates[$currency]['rate']) ?>;
   const SYMBOL = <?= json_encode($rates[$currency]['symbol']) ?>;
@@ -1006,24 +807,20 @@ $tiles = [
   function openModalById(id) {
     const el = document.getElementById(id);
     if (!el) return;
-    if (window.bootstrap && window.bootstrap.Modal) {
+    if (window.bootstrap?.Modal) {
       window.bootstrap.Modal.getOrCreateInstance(el).show();
       return;
     }
-    el.classList.add('show');
-    el.style.display = 'block';
-    el.removeAttribute('aria-hidden');
+    el.classList.add('show'); el.style.display = 'block';
   }
-
   function closeModalById(id) {
     const el = document.getElementById(id);
     if (!el) return;
-    if (window.bootstrap && window.bootstrap.Modal) {
+    if (window.bootstrap?.Modal) {
       window.bootstrap.Modal.getInstance(el)?.hide();
       return;
     }
-    el.classList.remove('show');
-    el.style.display = 'none';
+    el.classList.remove('show'); el.style.display = 'none';
   }
 
   document.getElementById('langToggle').addEventListener('click', () => {
@@ -1031,7 +828,6 @@ $tiles = [
     u.searchParams.set('lang', CURRENT_LANG === 'en' ? 'am' : 'en');
     window.location.href = u.toString();
   });
-
   document.getElementById('currencySelect').addEventListener('change', e => {
     const u = new URL(window.location.href);
     u.searchParams.set('currency', e.target.value);
@@ -1058,6 +854,7 @@ $tiles = [
   }
 
   async function loginWithGoogle() {
+    sessionStorage.setItem('em_open_post_ad', '1');
     const redirectTo = window.location.origin + '/index.php';
     if (supabaseClient) {
       const { error } = await supabaseClient.auth.signInWithOAuth({
@@ -1066,46 +863,42 @@ $tiles = [
       });
       if (error) {
         const msg = document.getElementById('authMsg');
-        if (msg) {
-          msg.className = 'small mt-2 text-danger fw-semibold';
-          msg.textContent = error.message;
-        }
+        if (msg) { msg.className = 'small mt-2 text-danger fw-semibold'; msg.textContent = error.message; }
       }
       return;
     }
     window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
   }
 
+  async function completeSyncAndReload(accessToken) {
+    const ok = await syncTokenWithPhp(accessToken);
+    if (!ok) return false;
+    history.replaceState(null, '', window.location.pathname + (window.location.search.replace(/[?&]code=[^&]+/, '').replace(/^&/, '?')));
+    window.location.reload();
+    return true;
+  }
+
   async function initAuthSession() {
+    if (CURRENT_USER && sessionStorage.getItem('em_open_post_ad') === '1') {
+      sessionStorage.removeItem('em_open_post_ad');
+      openModalById('postAdModal');
+    }
+
     if (window.location.hash.includes('access_token=')) {
       const params = new URLSearchParams(window.location.hash.slice(1));
-      const accessToken = params.get('access_token');
-      if (accessToken && await syncTokenWithPhp(accessToken)) {
-        history.replaceState(null, '', window.location.pathname + window.location.search);
-        window.location.reload();
-        return;
-      }
+      const token = params.get('access_token');
+      if (token && await completeSyncAndReload(token)) return;
     }
 
     if (supabaseClient) {
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (session?.access_token && !CURRENT_USER) {
-        if (await syncTokenWithPhp(session.access_token)) {
-          if (window.location.search.includes('code=')) {
-            const cleanUrl = new URL(window.location.href);
-            cleanUrl.searchParams.delete('code');
-            history.replaceState(null, '', cleanUrl.toString());
-          }
-          window.location.reload();
-          return;
-        }
+        if (await completeSyncAndReload(session.access_token)) return;
       }
 
       supabaseClient.auth.onAuthStateChange(async (event, authSession) => {
         if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && authSession?.access_token && !CURRENT_USER) {
-          if (await syncTokenWithPhp(authSession.access_token)) {
-            window.location.reload();
-          }
+          await completeSyncAndReload(authSession.access_token);
         }
       });
     }
@@ -1114,13 +907,10 @@ $tiles = [
   async function openPostAd() {
     if (!CURRENT_USER && supabaseClient) {
       const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session?.access_token && await syncTokenWithPhp(session.access_token)) {
-        window.location.reload();
-        return;
-      }
+      if (session?.access_token && await completeSyncAndReload(session.access_token)) return;
     }
-
     if (!CURRENT_USER) {
+      sessionStorage.setItem('em_open_post_ad', '1');
       openModalById('authModal');
       return;
     }
@@ -1133,7 +923,6 @@ $tiles = [
     const msg = document.getElementById('authMsg');
     msg.className = 'small mt-2 text-secondary';
     msg.textContent = 'Processing...';
-
     const res = await fetch(`index.php?action=${action}`, {
       method: 'POST',
       credentials: 'same-origin',
@@ -1150,48 +939,37 @@ $tiles = [
       msg.textContent = data.message || 'Authentication failed.';
       return;
     }
-
     CURRENT_USER = data.user;
     closeModalById('authModal');
     openModalById('postAdModal');
   }
 
   async function logoutUser() {
-    if (supabaseClient) {
-      await supabaseClient.auth.signOut();
-    }
+    sessionStorage.removeItem('em_open_post_ad');
+    if (supabaseClient) await supabaseClient.auth.signOut();
     await fetch('index.php?action=logout', { method: 'POST', credentials: 'same-origin' });
     window.location.reload();
   }
 
-  function fmt(val) {
-    return SYMBOL + (val * RATE).toFixed(DEC);
-  }
+  function fmt(val) { return SYMBOL + (val * RATE).toFixed(DEC); }
 
   function renderCart() {
     const wrap = document.getElementById('cartItems');
     const count = document.getElementById('cartCount');
     const totalEl = document.getElementById('cartTotal');
     count.textContent = cart.reduce((s, i) => s + i.qty, 0);
-
     if (!cart.length) {
       wrap.innerHTML = '<div class="text-secondary small">Cart is empty.</div>';
       totalEl.textContent = fmt(0);
       return;
     }
-
     let sum = 0;
     wrap.innerHTML = cart.map((i, idx) => {
       sum += i.price_etb * i.qty;
-      return `
-        <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded border">
-          <div>
-            <div class="fw-semibold small">${i.name}</div>
-            <div class="small" style="color:#4F46E5;">${fmt(i.price_etb)} × ${i.qty}</div>
-          </div>
-          <button class="btn btn-sm btn-outline-danger" onclick="removeItem(${idx})">×</button>
-        </div>
-      `;
+      return `<div class="d-flex justify-content-between align-items-center bg-light p-2 rounded border">
+        <div><div class="fw-semibold small">${i.name}</div><div class="small" style="color:#4F46E5;">${fmt(i.price_etb)} × ${i.qty}</div></div>
+        <button class="btn btn-sm btn-outline-danger" onclick="removeItem(${idx})">×</button>
+      </div>`;
     }).join('');
     totalEl.textContent = fmt(sum);
   }
@@ -1203,9 +981,7 @@ $tiles = [
     localStorage.setItem('ethio_market_cart', JSON.stringify(cart));
     renderCart();
     const t = document.getElementById('cartToast');
-    if (t && window.bootstrap?.Toast) {
-      window.bootstrap.Toast.getOrCreateInstance(t, { delay: 1400 }).show();
-    }
+    if (t && window.bootstrap?.Toast) window.bootstrap.Toast.getOrCreateInstance(t, { delay: 1400 }).show();
   }
 
   function removeItem(idx) {
@@ -1256,31 +1032,25 @@ $tiles = [
     out.textContent = JSON.stringify(data, null, 2);
   }
 
-  renderCart();
+  function loadScript(src, done) {
+    const s = document.createElement('script');
+    s.src = src; s.async = false;
+    s.onload = () => done(true);
+    s.onerror = () => done(false);
+    document.body.appendChild(s);
+  }
 
-  loadScriptFallback(
-    'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',
-    'https://unpkg.com/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',
-    () => {
-      loadScriptFallback(
-        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
-        'https://unpkg.com/@supabase/supabase-js@2',
-        () => {
-          if (SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY' && window.supabase) {
-            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-              auth: {
-                flowType: 'pkce',
-                persistSession: true,
-                autoRefreshToken: true,
-                detectSessionInUrl: true
-              }
-            });
-          }
-          initAuthSession();
-        }
-      );
-    }
-  );
+  renderCart();
+  loadScript('https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js', () => {
+    loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', () => {
+      if (SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY' && window.supabase) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+      }
+      initAuthSession();
+    });
+  });
 </script>
 </body>
 </html>
