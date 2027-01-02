@@ -852,7 +852,7 @@ async function syncTokenWithPhp(accessToken) {
   try {
     const res = await fetch('index.php?action=google_session', {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ access_token: accessToken })
     });
@@ -958,7 +958,7 @@ async function submitAuth(e, action) {
   msg.textContent = 'Processing...';
   const res = await fetch(`index.php?action=${action}`, {
     method: 'POST',
-    credentials: 'same-origin',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       full_name: fd.get('full_name') || '',
@@ -1002,7 +1002,7 @@ function renderCart() {
     if (!cart.length) return;
     const res = await fetch('index.php?action=checkout', {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ currency: CURRENCY, items: cart })
     });
@@ -1024,7 +1024,7 @@ function renderCart() {
     };
     const res = await fetch('index.php?action=post_ad', {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
@@ -1056,7 +1056,7 @@ function renderCart() {
           auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
         });
       }
-      initAuthSession();
+      window.addEventListener('DOMContentLoaded', () => { initAuthSession(); });
     });
   });
 </script>
