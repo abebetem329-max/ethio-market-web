@@ -834,152 +834,160 @@ $tiles = [
     window.location.href = u.toString();
   });
 
-  async function syncTokenWithPhp(accessToken) {
-    if (!accessToken || syncingGoogle) return false;
-    syncingGoogle = true;
-    try {
-      const res = await fetch('index.php?action=google_session', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ access_token: accessToken })
-      });
-      if (!res.ok) return false;
-      const data = await res.json();
-      CURRENT_USER = data.user || null;
-      return true;
-    } finally {
-      syncingGoogle = false;
-    }
+  function showAuthDebug(text, isErr = true) {
+  let box = document.getElementById('authDebugBanner');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'authDebugBanner';
+    box.style = 'position:fixed;bottom:64px;left:10px;right:10px;z-index:2000;padding:8px 12px;border-radius:10px;font-size:12px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);';
+    document.body.appendChild(box);
   }
+  box.style.background = isErr ? '#991b1b' : '#166534';
+  box.textContent = text;
+}
 
-  async function loginWithGoogle() {
-    sessionStorage.setItem('em_open_post_ad', '1');
-    const redirectTo = window.location.origin + '/index.php';
-    if (supabaseClient) {
-      const { error } = await supabaseClient.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo }
-      });
-      if (error) {
-        const msg = document.getElementById('authMsg');
-        if (msg) { msg.className = 'small mt-2 text-danger fw-semibold'; msg.textContent = error.message; }
-      }
-      return;
-    }
-    window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
-  }
-
-  async function completeSyncAndReload(accessToken) {
-    const ok = await syncTokenWithPhp(accessToken);
-    if (!ok) return false;
-    history.replaceState(null, '', window.location.pathname + (window.location.search.replace(/[?&]code=[^&]+/, '').replace(/^&/, '?')));
-    window.location.reload();
-    return true;
-  }
-
-  async function initAuthSession() {
-    if (CURRENT_USER && sessionStorage.getItem('em_open_post_ad') === '1') {
-      sessionStorage.removeItem('em_open_post_ad');
-      openModalById('postAdModal');
-    }
-
-    if (window.location.hash.includes('access_token=')) {
-      const params = new URLSearchParams(window.location.hash.slice(1));
-      const token = params.get('access_token');
-      if (token && await completeSyncAndReload(token)) return;
-    }
-
-    if (supabaseClient) {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session?.access_token && !CURRENT_USER) {
-        if (await completeSyncAndReload(session.access_token)) return;
-      }
-
-      supabaseClient.auth.onAuthStateChange(async (event, authSession) => {
-        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && authSession?.access_token && !CURRENT_USER) {
-          await completeSyncAndReload(authSession.access_token);
-        }
-      });
-    }
-  }
-
-  async function openPostAd() {
-    if (!CURRENT_USER && supabaseClient) {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session?.access_token && await completeSyncAndReload(session.access_token)) return;
-    }
-    if (!CURRENT_USER) {
-      sessionStorage.setItem('em_open_post_ad', '1');
-      openModalById('authModal');
-      return;
-    }
-    openModalById('postAdModal');
-  }
-
-  async function submitAuth(e, action) {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const msg = document.getElementById('authMsg');
-    msg.className = 'small mt-2 text-secondary';
-    msg.textContent = 'Processing...';
-    const res = await fetch(`index.php?action=${action}`, {
+async function syncTokenWithPhp(accessToken) {
+  if (!accessToken || syncingGoogle) return false;
+  syncingGoogle = true;
+  try {
+    const res = await fetch('index.php?action=google_session', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        full_name: fd.get('full_name') || '',
-        email: fd.get('email'),
-        password: fd.get('password')
-      })
+      body: JSON.stringify({ access_token: accessToken })
     });
-    const data = await res.json();
-    if (!res.ok) {
-      msg.className = 'small mt-2 text-danger fw-semibold';
-      msg.textContent = data.message || 'Authentication failed.';
-      return;
+    const raw = await res.text();
+    let data = {};
+    try { data = JSON.parse(raw); } catch (_) {}
+    if (!res.ok || !data.user) {
+      showAuthDebug('Session sync failed (' + res.status + '): ' + (data.message || raw || 'no body'), true);
+      return false;
     }
     CURRENT_USER = data.user;
-    closeModalById('authModal');
+    return true;
+  } catch (err) {
+    showAuthDebug('Network error during session sync: ' + err.message, true);
+    return false;
+  } finally {
+    syncingGoogle = false;
+  }
+}
+
+async function loginWithGoogle() {
+  sessionStorage.setItem('em_open_post_ad', '1');
+  const redirectTo = window.location.origin + '/index.php';
+  if (supabaseClient) {
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo }
+    });
+    if (error) {
+      const msg = document.getElementById('authMsg');
+      if (msg) { msg.className = 'small mt-2 text-danger fw-semibold'; msg.textContent = error.message; }
+    }
+    return;
+  }
+  window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
+}
+
+async function completeSyncAndReload(accessToken) {
+  const ok = await syncTokenWithPhp(accessToken);
+  if (!ok) return false;
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.searchParams.delete('code');
+  cleanUrl.hash = '';
+  history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
+  window.location.reload();
+  return true;
+}
+
+async function initAuthSession() {
+  if (CURRENT_USER && sessionStorage.getItem('em_open_post_ad') === '1') {
+    sessionStorage.removeItem('em_open_post_ad');
     openModalById('postAdModal');
   }
 
-  async function logoutUser() {
-    sessionStorage.removeItem('em_open_post_ad');
-    if (supabaseClient) await supabaseClient.auth.signOut();
-    await fetch('index.php?action=logout', { method: 'POST', credentials: 'same-origin' });
-    window.location.reload();
+  if (window.location.hash.includes('access_token=')) {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const token = params.get('access_token');
+    if (token && await completeSyncAndReload(token)) return;
   }
 
-  function fmt(val) { return SYMBOL + (val * RATE).toFixed(DEC); }
-
-  function renderCart() {
-    const wrap = document.getElementById('cartItems');
-    const count = document.getElementById('cartCount');
-    const totalEl = document.getElementById('cartTotal');
-    count.textContent = cart.reduce((s, i) => s + i.qty, 0);
-    if (!cart.length) {
-      wrap.innerHTML = '<div class="text-secondary small">Cart is empty.</div>';
-      totalEl.textContent = fmt(0);
-      return;
+  if (supabaseClient) {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('code')) {
+      try { await supabaseClient.auth.exchangeCodeForSession(url.searchParams.get('code')); } catch (_) {}
     }
-    let sum = 0;
-    wrap.innerHTML = cart.map((i, idx) => {
-      sum += i.price_etb * i.qty;
-      return `<div class="d-flex justify-content-between align-items-center bg-light p-2 rounded border">
-        <div><div class="fw-semibold small">${i.name}</div><div class="small" style="color:#4F46E5;">${fmt(i.price_etb)} × ${i.qty}</div></div>
-        <button class="btn btn-sm btn-outline-danger" onclick="removeItem(${idx})">×</button>
-      </div>`;
-    }).join('');
-    totalEl.textContent = fmt(sum);
-  }
 
-  function addToCart(item) {
-    const found = cart.find(i => i.sku === item.sku);
-    if (found) found.qty += 1;
-    else cart.push({ ...item, qty: 1 });
-    localStorage.setItem('ethio_market_cart', JSON.stringify(cart));
-    renderCart();
+    for (let i = 0; i < 5; i++) {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session?.access_token && !CURRENT_USER) {
+        if (await completeSyncAndReload(session.access_token)) return;
+        break;
+      }
+      if (!url.searchParams.has('code')) break;
+      await new Promise(r => setTimeout(r, 400));
+    }
+
+    supabaseClient.auth.onAuthStateChange(async (event, authSession) => {
+      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && authSession?.access_token && !CURRENT_USER) {
+        await completeSyncAndReload(authSession.access_token);
+      }
+    });
+  }
+}
+
+async function openPostAd() {
+  if (!CURRENT_USER && supabaseClient) {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (session?.access_token && await completeSyncAndReload(session.access_token)) return;
+  }
+  if (!CURRENT_USER) {
+    sessionStorage.setItem('em_open_post_ad', '1');
+    openModalById('authModal');
+    return;
+  }
+  openModalById('postAdModal');
+}
+
+async function submitAuth(e, action) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const msg = document.getElementById('authMsg');
+  msg.className = 'small mt-2 text-secondary';
+  msg.textContent = 'Processing...';
+  const res = await fetch(`index.php?action=${action}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      full_name: fd.get('full_name') || '',
+      email: fd.get('email'),
+      password: fd.get('password')
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    msg.className = 'small mt-2 text-danger fw-semibold';
+    msg.textContent = data.message || 'Authentication failed.';
+    return;
+  }
+  CURRENT_USER = data.user;
+  closeModalById('authModal');
+  openModalById('postAdModal');
+}
+
+async function logoutUser() {
+  sessionStorage.removeItem('em_open_post_ad');
+  if (supabaseClient) await supabaseClient.auth.signOut();
+  await fetch('index.php?action=logout', { method: 'POST', credentials: 'same-origin' });
+  window.location.reload();
+}
+
+function fmt(val) { return SYMBOL + (val * RATE).toFixed(DEC); }
+
+function renderCart() {
+  renderCart();
     const t = document.getElementById('cartToast');
     if (t && window.bootstrap?.Toast) window.bootstrap.Toast.getOrCreateInstance(t, { delay: 1400 }).show();
   }
